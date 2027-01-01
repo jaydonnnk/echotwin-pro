@@ -127,13 +127,195 @@ function layersOn(surface: Surface, room: Room, panels: readonly Panel[]) {
   ];
 }
 
+/** mulberry32: a number from 0 up to 1. Every ray sets `state` before using it. */
+let state = 0;
+function random() {
+  state = (state + 0x6d2b79f5) | 0;
+  let t = Math.imul(state ^ (state >>> 15), 1 | state);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/** MurmurHash3's last step, so that rays next to each other share no pattern. */
+function scramble(value: number) {
+  let h = value | 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return h ^ (h >>> 16);
+}
+
+/** A room made ready for tracing, and the energy lost in it so far. */
+type Scene = {
+  room: Room;
+  rays: number;
+  scattering: number;
+  /** The layers of all six surfaces in one flat array, in `ORDER`. */
+  layer: Float64Array;
+  /** Where each surface starts in `layer`. */
+  firstLayer: Int32Array;
+  /** 1 for each surface with more than its own material to hit. */
+  hasPatches: Uint8Array;
+  /** Energy lost in each step, four bands at a time. */
+  losses: Float64Array;
+};
+
+const STEPS_PER_METER = 1 / (SPEED_OF_SOUND * STEP_SECONDS);
+const MAX_METERS = MAX_SECONDS * SPEED_OF_SOUND;
+
+/**
+ * Follows one ray until its energy is spent. This is a function of its own, not
+ * a loop inside `traceLosses`, because V8 switches to its fastest code when a
+ * function is called. In one long call, some runs took twice as long.
+ */
+function traceRay(scene: Scene) {
+  const { layer, firstLayer, hasPatches, losses, scattering } = scene;
+  const { width, length, height } = scene.room;
+
+  let x = random() * width;
+  let y = random() * length;
+  let z = random() * height;
+  // A random point in a ball gives a direction that favors none.
+  let dx: number;
+  let dy: number;
+  let dz: number;
+  let squared: number;
+  do {
+    dx = random() * 2 - 1;
+    dy = random() * 2 - 1;
+    dz = random() * 2 - 1;
+    squared = dx * dx + dy * dy + dz * dz;
+  } while (squared > 1 || squared < 1e-6);
+  const scale = 1 / Math.sqrt(squared);
+  dx *= scale;
+  dy *= scale;
+  dz *= scale;
+
+  let e0 = 1 / scene.rays;
+  let e1 = e0;
+  let e2 = e0;
+  let e3 = e0;
+  const faded = e0 * FADED;
+  let meters = 0;
+  let fading = true;
+
+  // One turn of this loop for each new random direction.
+  while (fading) {
+    const speedX = Math.max(Math.abs(dx), 1e-12);
+    const speedY = Math.max(Math.abs(dy), 1e-12);
+    const speedZ = Math.max(Math.abs(dz), 1e-12);
+    // Meters to cross the whole room. A mirror bounce does not change these,
+    // so those bounces need no division, which makes them much faster.
+    const perX = 1 / speedX;
+    const perY = 1 / speedY;
+    const perZ = 1 / speedZ;
+    const acrossX = width * perX;
+    const acrossY = length * perY;
+    const acrossZ = height * perZ;
+    // The surface ahead on each axis: 1 for the far one, 0 for the near one.
+    let farX = dx > 0 ? 1 : 0;
+    let farY = dy > 0 ? 1 : 0;
+    let farZ = dz > 0 ? 1 : 0;
+    // Meters to travel until each of those surfaces is reached.
+    let toX = (farX ? width - x : x) * perX;
+    let toY = (farY ? length - y : y) * perY;
+    let toZ = (farZ ? height - z : z) * perZ;
+
+    let surface: number;
+    do {
+      if (toX < toY && toX < toZ) {
+        surface = farX;
+        meters += toX;
+        toY -= toX;
+        toZ -= toX;
+        toX = acrossX;
+        farX ^= 1;
+      } else if (toY < toZ) {
+        surface = 2 + farY;
+        meters += toY;
+        toX -= toY;
+        toZ -= toY;
+        toY = acrossY;
+        farY ^= 1;
+      } else {
+        surface = 4 + farZ;
+        meters += toZ;
+        toX -= toZ;
+        toY -= toZ;
+        toZ = acrossZ;
+        farZ ^= 1;
+      }
+      if (meters >= MAX_METERS) {
+        fading = false;
+        break;
+      }
+
+      let at = firstLayer[surface];
+      if (hasPatches[surface]) {
+        const atX = farX ? width - toX * speedX : toX * speedX;
+        const atY = farY ? length - toY * speedY : toY * speedY;
+        const atZ = farZ ? height - toZ * speedZ : toZ * speedZ;
+        const u = surface < 2 ? atY : atX;
+        const v = surface < 4 ? atZ : atY;
+        // The last layer is the surface itself, and it always matches.
+        while (
+          u < layer[at] ||
+          u > layer[at + 1] ||
+          v < layer[at + 2] ||
+          v > layer[at + 3]
+        ) {
+          at += LAYER;
+        }
+      }
+
+      const step = ((meters * STEPS_PER_METER) | 0) * 4;
+      const left0 = e0 * layer[at + 4];
+      const left1 = e1 * layer[at + 5];
+      const left2 = e2 * layer[at + 6];
+      const left3 = e3 * layer[at + 7];
+      losses[step] += e0 - left0;
+      losses[step + 1] += e1 - left1;
+      losses[step + 2] += e2 - left2;
+      losses[step + 3] += e3 - left3;
+      e0 = left0;
+      e1 = left1;
+      e2 = left2;
+      e3 = left3;
+      if (e0 < faded && e1 < faded && e2 < faded && e3 < faded) {
+        fading = random() < KEPT;
+        e0 /= KEPT;
+        e1 /= KEPT;
+        e2 /= KEPT;
+        e3 /= KEPT;
+      }
+    } while (fading && random() >= scattering);
+    if (!fading) break;
+
+    x = farX ? width - toX * speedX : toX * speedX;
+    y = farY ? length - toY * speedY : toY * speedY;
+    z = farZ ? height - toZ * speedZ : toZ * speedZ;
+    // A random point in a disk, lifted onto the half-ball above it, gives
+    // Lambert's law: most sound leaves close to straight out.
+    let a: number;
+    let b: number;
+    do {
+      a = random() * 2 - 1;
+      b = random() * 2 - 1;
+      squared = a * a + b * b;
+    } while (squared > 1);
+    const out = Math.sqrt(1 - squared) * (surface % 2 === 0 ? 1 : -1);
+    dx = surface < 2 ? out : a;
+    dy = surface < 2 ? a : surface < 4 ? out : b;
+    dz = surface < 4 ? b : out;
+  }
+}
+
 /**
  * Follows rays around the room and records how much energy each band loses at
  * each moment. Rays start anywhere, in any direction, so the result is the
  * average over every place a talker and a listener could be.
  *
  * Every ray has its own random numbers, which do not depend on the materials.
- * Two layouts are therefore compared with the same rays, which cancels most of
+ * Two layouts are therefore compared with the same rays, which cancels much of
  * the noise. Only arithmetic and square roots are used, because sine and cosine
  * can differ slightly between browsers.
  */
@@ -144,171 +326,25 @@ function traceLosses(
   seed: number,
   scattering: number,
 ) {
-  const { width, length, height } = room;
-  // Everything sits in one flat array, because this loop runs millions of times.
   const layers = ORDER.map((surface) => layersOn(surface, room, panels));
-  const layer = Float64Array.from(layers.flat());
   const firstLayer = new Int32Array(6);
   for (let i = 1; i < 6; i++) {
     firstLayer[i] = firstLayer[i - 1] + layers[i - 1].length;
   }
-  const hasPatches = Uint8Array.from(layers, (list) =>
-    list.length > LAYER ? 1 : 0,
-  );
-  const losses = new Float64Array((MAX_SECONDS / STEP_SECONDS) * 4);
-  const stepsPerMeter = 1 / (SPEED_OF_SOUND * STEP_SECONDS);
-  const maxMeters = MAX_SECONDS * SPEED_OF_SOUND;
-
-  let state = 0;
-  /** mulberry32: a number from 0 up to 1. */
-  const random = () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  const scene: Scene = {
+    room,
+    rays,
+    scattering,
+    layer: Float64Array.from(layers.flat()),
+    firstLayer,
+    hasPatches: Uint8Array.from(layers, (list) => (list.length > LAYER ? 1 : 0)),
+    losses: new Float64Array((MAX_SECONDS / STEP_SECONDS) * 4),
   };
-
   for (let ray = 0; ray < rays; ray++) {
-    state = Math.imul(seed + ray, 0x9e3779b1);
-
-    let x = random() * width;
-    let y = random() * length;
-    let z = random() * height;
-    // A random point in a ball gives a direction that favors none.
-    let dx: number;
-    let dy: number;
-    let dz: number;
-    let squared: number;
-    do {
-      dx = random() * 2 - 1;
-      dy = random() * 2 - 1;
-      dz = random() * 2 - 1;
-      squared = dx * dx + dy * dy + dz * dz;
-    } while (squared > 1 || squared < 1e-6);
-    const scale = 1 / Math.sqrt(squared);
-    dx *= scale;
-    dy *= scale;
-    dz *= scale;
-
-    let e0 = 1 / rays;
-    let e1 = e0;
-    let e2 = e0;
-    let e3 = e0;
-    const faded = e0 * FADED;
-    let meters = 0;
-    let fading = true;
-
-    // One turn of this loop for each new random direction.
-    while (fading) {
-      const speedX = Math.max(Math.abs(dx), 1e-12);
-      const speedY = Math.max(Math.abs(dy), 1e-12);
-      const speedZ = Math.max(Math.abs(dz), 1e-12);
-      // Meters to cross the whole room. A mirror bounce does not change these,
-      // so those bounces need no division, which makes them much faster.
-      const perX = 1 / speedX;
-      const perY = 1 / speedY;
-      const perZ = 1 / speedZ;
-      const acrossX = width * perX;
-      const acrossY = length * perY;
-      const acrossZ = height * perZ;
-      // The surface ahead on each axis: 1 for the far one, 0 for the near one.
-      let farX = dx > 0 ? 1 : 0;
-      let farY = dy > 0 ? 1 : 0;
-      let farZ = dz > 0 ? 1 : 0;
-      // Meters to travel until each of those surfaces is reached.
-      let toX = (farX ? width - x : x) * perX;
-      let toY = (farY ? length - y : y) * perY;
-      let toZ = (farZ ? height - z : z) * perZ;
-
-      let surface: number;
-      do {
-        if (toX < toY && toX < toZ) {
-          surface = farX;
-          meters += toX;
-          toY -= toX;
-          toZ -= toX;
-          toX = acrossX;
-          farX ^= 1;
-        } else if (toY < toZ) {
-          surface = 2 + farY;
-          meters += toY;
-          toX -= toY;
-          toZ -= toY;
-          toY = acrossY;
-          farY ^= 1;
-        } else {
-          surface = 4 + farZ;
-          meters += toZ;
-          toX -= toZ;
-          toY -= toZ;
-          toZ = acrossZ;
-          farZ ^= 1;
-        }
-        if (meters >= maxMeters) {
-          fading = false;
-          break;
-        }
-
-        let at = firstLayer[surface];
-        if (hasPatches[surface]) {
-          const atX = farX ? width - toX * speedX : toX * speedX;
-          const atY = farY ? length - toY * speedY : toY * speedY;
-          const atZ = farZ ? height - toZ * speedZ : toZ * speedZ;
-          const u = surface < 2 ? atY : atX;
-          const v = surface < 4 ? atZ : atY;
-          // The last layer is the surface itself, and it always matches.
-          while (
-            u < layer[at] ||
-            u > layer[at + 1] ||
-            v < layer[at + 2] ||
-            v > layer[at + 3]
-          ) {
-            at += LAYER;
-          }
-        }
-
-        const step = ((meters * stepsPerMeter) | 0) * 4;
-        const left0 = e0 * layer[at + 4];
-        const left1 = e1 * layer[at + 5];
-        const left2 = e2 * layer[at + 6];
-        const left3 = e3 * layer[at + 7];
-        losses[step] += e0 - left0;
-        losses[step + 1] += e1 - left1;
-        losses[step + 2] += e2 - left2;
-        losses[step + 3] += e3 - left3;
-        e0 = left0;
-        e1 = left1;
-        e2 = left2;
-        e3 = left3;
-        if (e0 < faded && e1 < faded && e2 < faded && e3 < faded) {
-          fading = random() < KEPT;
-          e0 /= KEPT;
-          e1 /= KEPT;
-          e2 /= KEPT;
-          e3 /= KEPT;
-        }
-      } while (fading && random() >= scattering);
-      if (!fading) break;
-
-      x = farX ? width - toX * speedX : toX * speedX;
-      y = farY ? length - toY * speedY : toY * speedY;
-      z = farZ ? height - toZ * speedZ : toZ * speedZ;
-      // A random point in a disk, lifted onto the half-ball above it, gives
-      // Lambert's law: most sound leaves close to straight out.
-      let a: number;
-      let b: number;
-      do {
-        a = random() * 2 - 1;
-        b = random() * 2 - 1;
-        squared = a * a + b * b;
-      } while (squared > 1);
-      const out = Math.sqrt(1 - squared) * (surface % 2 === 0 ? 1 : -1);
-      dx = surface < 2 ? out : a;
-      dy = surface < 2 ? a : surface < 4 ? out : b;
-      dz = surface < 4 ? b : out;
-    }
+    state = scramble(seed + ray);
+    traceRay(scene);
   }
-  return losses;
+  return scene.losses;
 }
 
 /** Energy left at each step, from what is lost later, with the air's share. */
