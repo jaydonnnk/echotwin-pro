@@ -44,8 +44,7 @@ export function RoomView3DExample({ room }: { room: Room }) {
   const [shown, setShown] = useState(false);
   const panels = useMemo(() => (shown ? examplePanels(room) : []), [room, shown]);
   return (
-    <>
-      <RoomView3D room={room} panels={panels} />
+    <RoomView3D room={room} panels={panels}>
       <label className={styles.switch}>
         <input
           type="checkbox"
@@ -64,6 +63,6 @@ export function RoomView3DExample({ room }: { room: Room }) {
           none.
         </p>
       )}
-    </>
+    </RoomView3D>
   );
 }

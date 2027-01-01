@@ -93,7 +93,13 @@
 }
 
 .key {
-  display: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0.75rem;
+  padding: 0;
+  font-size: 1rem;
+  list-style: none;
 }
 
 @media (max-width: 40rem) {
@@ -101,16 +107,6 @@
     /* Close to square, with only a thin white frame, to make the room larger. */
     height: clamp(18rem, 86vw, 62vh);
     margin-inline: -0.75rem;
-  }
-
-  .key {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    margin-top: 0.75rem;
-    padding: 0;
-    font-size: 1rem;
-    list-style: none;
   }
 }
 

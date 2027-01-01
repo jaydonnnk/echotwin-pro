@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { openingName, SURFACE_LABELS, WALLS, type Room } from "@/room";
 import type { PlacedPanel, RoomScene } from "./room-scene";
 import styles from "./RoomView3D.module.css";
@@ -34,9 +40,12 @@ function describe(room: Room, panels: readonly PlacedPanel[]) {
 export function RoomView3D({
   room,
   panels = NO_PANELS,
+  children,
 }: {
   room: Room;
   panels?: readonly PlacedPanel[];
+  /** More controls, left out when there is no 3D picture to control. */
+  children?: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<RoomScene | null>(null);
@@ -120,7 +129,8 @@ export function RoomView3D({
         {!scene && <p className={styles.loading}>Loading the 3D view</p>}
       </div>
       {room.openings.length > 0 && (
-        // Small screens have room for numbers only, so this says what they are.
+        // Where names do not fit, the picture shows numbers only. These say what
+        // they are, and the flat drawing uses the same numbers.
         <ol className={styles.key} aria-hidden="true">
           {room.openings.map((opening, i) => (
             <li key={i}>
@@ -164,6 +174,7 @@ export function RoomView3D({
         </span>{" "}
         Walls in the way are shown as outlines.
       </p>
+      {children}
     </div>
   );
 }
