@@ -123,18 +123,32 @@ export const CEILING_TILT = -32 * DEGREE;
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
+/** The smallest and largest of some numbers, as their middle and half their gap. */
+function span(values: readonly number[]) {
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  return { middle: (min + max) / 2, half: (max - min) / 2 };
+}
+
 /**
- * Where to put the camera so that the whole room fits at zoom 1 from any side.
- * `slopeX` and `slopeY` are how far the picture reaches from its middle, in
- * meters for each meter away from the camera.
+ * Where to put the camera so that the whole room just fits at zoom 1, from any
+ * side. Slopes are sizes in the picture, in meters for each meter away from the
+ * camera. `slopeX` and `slopeY` are how far the picture reaches from its middle.
+ * Near corners look larger, so the room is not in the middle of what the camera
+ * sees. `shift` is where its middle is, so that the picture can be moved there.
  */
 export function cameraFor(
   room: Box,
   { turn, tilt, zoom }: View,
   slopeX: number,
   slopeY: number,
-): { eye: Vec3; target: Vec3; distance: number } {
-  const half: Vec3 = [room.width / 2, room.height / 2, room.length / 2];
+): {
+  eye: Vec3;
+  target: Vec3;
+  distance: number;
+  shift: readonly [x: number, y: number];
+} {
+  const target: Vec3 = [room.width / 2, room.height / 2, room.length / 2];
   const toCamera: Vec3 = [
     Math.sin(turn) * Math.cos(tilt),
     Math.sin(tilt),
@@ -146,20 +160,42 @@ export function cameraFor(
     Math.cos(tilt),
     -Math.cos(turn) * Math.sin(tilt),
   ];
-  let fit = 0;
-  for (const x of [-1, 1]) {
-    for (const y of [-1, 1]) {
-      for (const z of [-1, 1]) {
-        const corner: Vec3 = [x * half[0], y * half[1], z * half[2]];
-        const reach = Math.max(
-          Math.abs(dot(corner, right)) / slopeX,
-          Math.abs(dot(corner, up)) / slopeY,
-        );
-        fit = Math.max(fit, reach + dot(corner, toCamera));
-      }
-    }
+  const corners = [-1, 1].flatMap((x) =>
+    [-1, 1].flatMap((y) =>
+      [-1, 1].map((z) => {
+        const corner: Vec3 = [x * target[0], y * target[1], z * target[2]];
+        return {
+          x: dot(corner, right),
+          y: dot(corner, up),
+          nearer: dot(corner, toCamera),
+        };
+      }),
+    ),
+  );
+  const pictureFrom = (distance: number) => ({
+    x: span(corners.map((corner) => corner.x / (distance - corner.nearer))),
+    y: span(corners.map((corner) => corner.y / (distance - corner.nearer))),
+  });
+
+  // The room only shrinks with distance, so halve the gap until it just fits.
+  let near = Math.max(...corners.map(({ nearer }) => nearer));
+  let far = near + Math.hypot(...target) / Math.min(slopeX, slopeY);
+  for (let i = 0; i < 40; i++) {
+    const distance = (near + far) / 2;
+    const { x, y } = pictureFrom(distance);
+    if (x.half <= slopeX && y.half <= slopeY) far = distance;
+    else near = distance;
   }
-  const distance = fit / zoom;
-  const eye = half.map((value, i) => value + distance * toCamera[i]);
-  return { eye: [eye[0], eye[1], eye[2]], target: half, distance };
+  const picture = pictureFrom(far);
+  const distance = far / zoom;
+  return {
+    eye: [
+      target[0] + distance * toCamera[0],
+      target[1] + distance * toCamera[1],
+      target[2] + distance * toCamera[2],
+    ],
+    target,
+    distance,
+    shift: [picture.x.middle, picture.y.middle],
+  };
 }

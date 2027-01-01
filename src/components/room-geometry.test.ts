@@ -127,28 +127,30 @@ describe("cameraFor", () => {
     })),
   );
 
-  it("fits the whole room in the picture, touching an edge, from any side", () => {
+  it("fits the whole room in the picture, in its middle, from any side", () => {
     for (const view of views) {
-      const { eye, target, distance } = cameraFor(room, view, slopeX, slopeY);
+      const { eye, target, distance, shift } = cameraFor(room, view, slopeX, slopeY);
       const unit = (v: number[]) => v.map((n) => n / Math.hypot(...v)) as unknown as Vec3;
       const ahead = unit(target.map((n, i) => n - eye[i]));
       const right = unit(cross(ahead, [0, 1, 0]));
-      const up = cross(right as unknown as Vec3, ahead);
+      const up = cross(right, ahead);
       const along = (v: readonly number[], p: number[]) =>
         v.reduce((sum, n, i) => sum + n * (p[i] - eye[i]), 0);
-      const reach = [0, 6].flatMap((x) =>
-        [0, 3].flatMap((y) =>
-          [0, 9].map((z) => {
-            const depth = along(ahead, [x, y, z]);
-            expect(depth).toBeGreaterThan(0);
-            return Math.max(
-              Math.abs(along(right, [x, y, z])) / depth / slopeX,
-              Math.abs(along(up, [x, y, z])) / depth / slopeY,
-            );
-          }),
-        ),
+      const corners = [0, 6].flatMap((x) =>
+        [0, 3].flatMap((y) => [0, 9].map((z) => [x, y, z])),
       );
-      expect(Math.max(...reach)).toBeCloseTo(1, 6);
+      // Each corner's place in the picture, where the edges are at -1 and 1.
+      const [across, high] = ([[right, slopeX], [up, slopeY]] as const).map(
+        ([axis, slope], i) =>
+          corners.map((corner) => {
+            expect(along(ahead, corner)).toBeGreaterThan(0);
+            return (along(axis, corner) / along(ahead, corner) - shift[i]) / slope;
+          }),
+      );
+      for (const places of [across, high]) {
+        expect(Math.max(...places)).toBeCloseTo(-Math.min(...places), 6);
+      }
+      expect(Math.max(...across, ...high)).toBeCloseTo(1, 6);
       expect(Math.hypot(...eye.map((n, i) => n - target[i]))).toBeCloseTo(distance);
     }
   });

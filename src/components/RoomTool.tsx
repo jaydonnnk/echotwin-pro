@@ -8,6 +8,7 @@ import { BLANK_ROOM, formFromRoom, type RoomForm } from "./room-form";
 import { RoomEditor } from "./RoomEditor";
 import { RoomSummary } from "./RoomSummary";
 import styles from "./RoomTool.module.css";
+import { RoomView3DExample } from "./RoomView3DExample";
 
 type Photo = { id: number; file: File; url: string };
 type Step = "photos" | "edit" | "confirmed";
@@ -123,6 +124,7 @@ export function RoomTool() {
         <h2 ref={heading} tabIndex={-1} className={styles.title}>
           Your room is confirmed
         </h2>
+        <RoomView3DExample room={room} />
         <RoomSummary room={room} />
         <p className={styles.help}>
           Treatment plans and before and after sound are not built yet. They
