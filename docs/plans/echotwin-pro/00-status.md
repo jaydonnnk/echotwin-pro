@@ -49,4 +49,5 @@ Tick a step only when its pass check in section 7 of the plan is met.
 - Gemini Free Tier allows 20 requests per day per model. The current key belongs to an account with billing.
 - Gemini budget and live-call limits are in section 7 of the plan.
 - The `@google/genai` SDK retries failed calls 4 times by default. Pass `maxRetries` on every call to stay within the plan's limit of 2.
+- The Vercel firewall rule is live and tested: 10 requests to `/api/` per 10 minutes per IP address. Testing from one place uses up the same limit.
 - Still unknown: whether the $31 Cloud credit covers Gemini calls, and which real room will be tested.

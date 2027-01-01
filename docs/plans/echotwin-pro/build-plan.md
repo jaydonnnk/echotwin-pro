@@ -182,7 +182,7 @@ The Gemini steps (1c, 3a, 3b) and the steps they need (2a, 2c) run January 2-4, 
 |---|---|---|---|---|
 | **1a** | Sat, Jan 2 | One-page spec, public repo, Next.js app, tests and lint on push, first deploy | - | The public link opens in incognito, and tests run on push |
 | **1b** | Sat, Jan 2 | One live Interactions API tool call with a real key | 1a | Gemini calls a dummy tool, gets the result, and answers |
-| **1c** | Sat, Jan 2 | Photo upload, `/api/room`, confirm form | 1b | On the public site, a real photo returns a size, materials, and blocked surfaces that the user can correct |
+| **1c** | Sat, Jan 2 | Photo upload, `/api/room`, confirm form, firewall rule | 1b | On the public site, a real photo returns a size, materials, and blocked surfaces that the user can correct |
 
 ### Phase 2 - Physics, sound, and proof (January 3-5)
 
@@ -200,7 +200,7 @@ The Gemini steps (1c, 3a, 3b) and the steps they need (2a, 2c) run January 2-4, 
 |---|---|---|---|---|
 | **3a** | Sun, Jan 3 | Treatment catalog and layout checks | 2a | Every item has a source link, and bad layouts are rejected |
 | **3b** | Mon, Jan 4 | Planning loop, `/api/plan`, attempt list, simple baseline | 1b, 2c, 3a | On the public site, Gemini tries layouts live and returns a valid plan within 120 s |
-| **3c** | Wed, Jan 6 | Two sample rooms, error states, recorded fallback, firewall rule | 2d, 2e, 3b | 3 people reach the listen button without help |
+| **3c** | Wed, Jan 6 | Two sample rooms, error states, recorded fallback | 2d, 2e, 3b | 3 people reach the listen button without help |
 
 January 7 is slack for anything that slipped.
 

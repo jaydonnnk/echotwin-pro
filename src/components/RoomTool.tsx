@@ -24,6 +24,12 @@ async function requestReading(photos: Photo[]): Promise<RoomDraft> {
   } catch {
     throw new Error("The photos did not upload. Check your connection and try again.");
   }
+  // The firewall's per-visitor limit answers in plain text, before our route runs.
+  if (response.status === 429) {
+    throw new Error(
+      "You have used all your tries for now. Wait 10 minutes, then try again.",
+    );
+  }
   const reply: unknown = await response.json().catch(() => null);
   if (response.ok && reply) return reply as RoomDraft;
   const error = (reply as { error?: unknown } | null)?.error;
