@@ -40,7 +40,7 @@ export const OPENING_LABELS = {
   door: "Door",
   window: "Window",
   whiteboard: "Whiteboard",
-  other: "Something else",
+  other: "Other",
 } as const;
 
 export type Wall = (typeof WALLS)[number];

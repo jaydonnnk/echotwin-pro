@@ -177,10 +177,10 @@ export function RoomTool() {
         Show us your room
       </h2>
       <p className={styles.help}>
-        Add {MIN_PHOTOS} to {MAX_PHOTOS} photos that show every wall, the floor,
-        and the ceiling. Start with the front wall, then turn right for each
-        photo. Keep people out of them. Google&apos;s Gemini reads the photos,
-        and we do not keep them.
+        Turn the lights on and add {MIN_PHOTOS} to {MAX_PHOTOS} photos that show
+        every wall, the floor, and the ceiling. Start with the front wall, then
+        turn right for each photo. Keep people out of them, including in
+        mirrors. Google&apos;s Gemini reads the photos, and we do not keep them.
       </p>
 
       {photos.length > 0 && (
