@@ -52,7 +52,7 @@ export type SimOptions = {
  */
 export const DEFAULT_SCATTERING = 0.3;
 export const DEFAULT_RAYS = 10_000;
-const DEFAULT_SEED = 20_270_109;
+export const DEFAULT_SEED = 20_270_109;
 
 /** At 20 °C, the same temperature as the air absorption. */
 export const SPEED_OF_SOUND = 343;
@@ -64,7 +64,7 @@ export const SPEED_OF_SOUND = 343;
  */
 const FADED = 1e-3;
 const KEPT = 0.1;
-const STEP_SECONDS = 0.001;
+export const STEP_SECONDS = 0.001;
 /** Only a stop for a room that hardly fades at all. */
 const MAX_SECONDS = 60;
 
@@ -144,9 +144,22 @@ function scramble(value: number) {
   return h ^ (h >>> 16);
 }
 
+/** A place in the room's own axes: see `layersOn`. Lengths are in meters. */
+export type Point = { x: number; y: number; z: number };
+
+/** One listening place, as a ball that fits inside the room. */
+export type Listener = Point & { radius: number };
+
+/** One place to talk from and one to listen at, instead of every place at once. */
+type Places = { talker: Point; listener: Listener };
+
 /** A room made ready for tracing, and the energy lost in it so far. */
 type Scene = {
   room: Room;
+  /** `null` gives the average over every place, which is what `simulate` scores. */
+  places: Places | null;
+  /** Echoes passing the listener in each step, four bands at a time. */
+  heard: Float64Array;
   rays: number;
   scattering: number;
   /** The layers of all six surfaces in one flat array, in `ORDER`. */
@@ -163,17 +176,57 @@ const STEPS_PER_METER = 1 / (SPEED_OF_SOUND * STEP_SECONDS);
 const MAX_METERS = MAX_SECONDS * SPEED_OF_SOUND;
 
 /**
+ * Adds one straight flight to what the listener hears, if it passes through the
+ * listener's ball. Sound times the distance flown inside, over the ball's
+ * volume, gives the sound passing per square meter, averaged over the ball.
+ */
+function hear(
+  { listener }: Places,
+  heard: Float64Array,
+  x: number,
+  y: number,
+  z: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  meters: number,
+  e0: number,
+  e1: number,
+  e2: number,
+  e3: number,
+) {
+  const toX = listener.x - x;
+  const toY = listener.y - y;
+  const toZ = listener.z - z;
+  const ahead = toX * dx + toY * dy + toZ * dz;
+  if (ahead <= 0) return;
+  const { radius } = listener;
+  const missed = toX * toX + toY * toY + toZ * toZ - ahead * ahead;
+  const squared = radius * radius - missed;
+  if (squared <= 0) return;
+  const inside = 2 * Math.sqrt(squared);
+  const share = inside / ((4 / 3) * Math.PI * radius * radius * radius);
+  const step = (((meters + ahead) * STEPS_PER_METER) | 0) * 4;
+  if (step >= heard.length) return;
+  heard[step] += e0 * share;
+  heard[step + 1] += e1 * share;
+  heard[step + 2] += e2 * share;
+  heard[step + 3] += e3 * share;
+}
+
+/**
  * Follows one ray until its energy is spent. This is a function of its own, not
- * a loop inside `traceLosses`, because V8 switches to its fastest code when a
+ * a loop inside `trace`, because V8 switches to its fastest code when a
  * function is called. In one long call, some runs took twice as long.
  */
 function traceRay(scene: Scene) {
-  const { layer, firstLayer, hasPatches, losses, scattering } = scene;
+  const { layer, firstLayer, hasPatches, losses, scattering, places } = scene;
   const { width, length, height } = scene.room;
 
   let x = random() * width;
   let y = random() * length;
   let z = random() * height;
+  if (places !== null) ({ x, y, z } = places.talker);
   // A random point in a ball gives a direction that favors none.
   let dx: number;
   let dy: number;
@@ -222,6 +275,24 @@ function traceRay(scene: Scene) {
 
     let surface: number;
     do {
+      // The first flight is the voice itself, not an echo, so it is left out.
+      if (places !== null && meters > 0) {
+        hear(
+          places,
+          scene.heard,
+          farX ? width - toX * speedX : toX * speedX,
+          farY ? length - toY * speedY : toY * speedY,
+          farZ ? height - toZ * speedZ : toZ * speedZ,
+          farX ? speedX : -speedX,
+          farY ? speedY : -speedY,
+          farZ ? speedZ : -speedZ,
+          meters,
+          e0,
+          e1,
+          e2,
+          e3,
+        );
+      }
       if (toX < toY && toX < toZ) {
         surface = farX;
         meters += toX;
@@ -312,19 +383,21 @@ function traceRay(scene: Scene) {
 /**
  * Follows rays around the room and records how much energy each band loses at
  * each moment. Rays start anywhere, in any direction, so the result is the
- * average over every place a talker and a listener could be.
+ * average over every place a talker and a listener could be. With `places`,
+ * they all start at the talker, and the echoes at the listener are kept too.
  *
  * Every ray has its own random numbers, which do not depend on the materials.
  * Two layouts are therefore compared with the same rays, which cancels much of
  * the noise. Only arithmetic and square roots are used, because sine and cosine
  * can differ slightly between browsers.
  */
-function traceLosses(
+function trace(
   room: Room,
   panels: readonly Panel[],
   rays: number,
   seed: number,
   scattering: number,
+  places: Places | null,
 ) {
   const layers = ORDER.map((surface) => layersOn(surface, room, panels));
   const firstLayer = new Int32Array(6);
@@ -333,6 +406,8 @@ function traceLosses(
   }
   const scene: Scene = {
     room,
+    places,
+    heard: new Float64Array(places ? (MAX_SECONDS / STEP_SECONDS) * 4 : 0),
     rays,
     scattering,
     layer: Float64Array.from(layers.flat()),
@@ -344,7 +419,32 @@ function traceLosses(
     state = scramble(seed + ray);
     traceRay(scene);
   }
-  return scene.losses;
+  return scene;
+}
+
+/**
+ * What one listener hears after one talker makes a click: the echoes only, with
+ * no loss to the air yet. Each value is the energy arriving in one step, where 1
+ * is the click itself heard 1 m from the talker. Bands are four at a time.
+ */
+export function traceEchoes(
+  room: Room,
+  panels: readonly Panel[],
+  talker: Point,
+  listener: Listener,
+  rays: number,
+) {
+  const places = { talker, listener };
+  const { heard } = trace(
+    room,
+    panels,
+    rays,
+    DEFAULT_SEED,
+    DEFAULT_SCATTERING,
+    places,
+  );
+  // At 1 m, a click has spread over a ball of 4 pi square meters.
+  return heard.map((energy) => energy * 4 * Math.PI);
 }
 
 /** Energy left at each step, from what is lost later, with the air's share. */
@@ -372,7 +472,7 @@ export function simulate(
     air = AIR_ABSORPTION.values,
   }: SimOptions = {},
 ): SimResult {
-  const losses = traceLosses(room, panels, rays, seed, scattering);
+  const { losses } = trace(room, panels, rays, seed, scattering, null);
   const decays = air.map((db, band) => decayOf(losses, band, db));
   const [a, b, c, d] = decays.map(reverbTime);
   return {
