@@ -12,7 +12,8 @@
     "lint": "eslint --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "check:gemini": "node --env-file=.env.local scripts/check-gemini.mts"
+    "check:gemini": "node --env-file=.env.local scripts/check-gemini.mts",
+    "real-room": "node --import ./scripts/real-room-hooks.mjs scripts/real-room.mts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
