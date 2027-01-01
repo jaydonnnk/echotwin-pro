@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MAX_PHOTOS, MAX_TOTAL_BYTES, MIN_PHOTOS } from "@/photo-limits";
 import type { Room, RoomDraft, Surface } from "@/room";
+import { ClapTool } from "./ClapTool";
 import { shrinkPhoto } from "./photos";
 import { BLANK_ROOM, formFromRoom, type RoomForm } from "./room-form";
 import { RoomEditor } from "./RoomEditor";
@@ -128,6 +129,7 @@ export function RoomTool() {
           Treatment plans and before and after sound are not built yet. They
           come next.
         </p>
+        <ClapTool room={room} />
         <button
           type="button"
           className={styles.secondary}
