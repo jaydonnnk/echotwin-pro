@@ -11,9 +11,11 @@
     "start": "next start",
     "lint": "eslint --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:gemini": "node --env-file=.env.local scripts/check-gemini.mts"
   },
   "dependencies": {
+    "@google/genai": "^3.12.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
