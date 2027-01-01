@@ -1,0 +1,101 @@
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 3rem) clamp(1.25rem, 5vw, 4rem) 4rem;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.headline {
+  max-width: 15ch;
+  margin-top: clamp(2.5rem, 7vw, 5rem);
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.intro {
+  max-width: 56ch;
+  margin-top: 1.5rem;
+  font-size: clamp(1.125rem, 1.6vw, 1.3rem);
+}
+
+.rooms {
+  display: grid;
+  gap: 2px;
+  margin-top: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.room {
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  overflow: hidden;
+}
+
+.bare {
+  background: #ffffff;
+}
+
+.treated {
+  background: var(--felt);
+}
+
+.speech {
+  position: relative;
+  margin-top: 0.75rem;
+  font-size: clamp(1.5rem, 4.4vw, 3.25rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.echo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.rooms figcaption {
+  margin-top: 0.75rem;
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+.section {
+  margin-top: clamp(3rem, 7vw, 5rem);
+}
+
+.heading {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.steps {
+  max-width: 62ch;
+  margin-top: 1.25rem;
+  padding-left: 1.5rem;
+}
+
+.steps li {
+  padding-left: 0.5rem;
+}
+
+.steps li + li {
+  margin-top: 0.6rem;
+}
+
+.steps li::marker {
+  color: var(--felt-blue);
+  font-weight: 700;
+}
+
+.note {
+  max-width: 62ch;
+  margin-top: 1rem;
+}

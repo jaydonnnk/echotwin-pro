@@ -1,0 +1,41 @@
+:root {
+  --wall: #dce6ea;
+  --ink: #14284b;
+  --ink-soft: #3d5170;
+  --felt: #f0bd4a;
+  --felt-blue: #2f5d9b;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--wall);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+p,
+ol,
+figure {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--felt-blue);
+  outline-offset: 4px;
+}

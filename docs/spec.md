@@ -1,0 +1,68 @@
+# EchoTwin Pro - Spec
+
+The schedule and the evidence behind these choices are in [the build plan](plans/echotwin-pro/build-plan.md).
+If the two disagree, the build plan wins.
+
+## Purpose
+
+Photograph an echoey room, hear it fixed before you spend a dollar, and see the prediction checked against a real recording.
+It is for teachers, small schools, and community spaces with rooms where speech is hard to follow.
+
+## User flow
+
+1. Upload 3-6 photos with no people in them, or open a sample room.
+2. Confirm or correct the size, materials, and blocked surfaces that Gemini proposes.
+3. Set a budget in US dollars.
+4. Watch Gemini try layouts while the simulator scores each one.
+5. Press one button to hear the same voice before and after.
+
+## Rules
+
+- Gemini proposes and code scores, so Gemini never grades itself.
+- Nothing is simulated until the user confirms the room.
+- Results say "modeled reverb vs 0.6 s target", with no compliance or medical claims.
+- Every price and absorption value carries a source link.
+- Every result is labeled modeled, measured, or recorded run.
+- The Gemini key stays on the server.
+
+## Data
+
+Lengths are stored in meters, and the screen shows feet.
+
+| Type | Holds |
+|---|---|
+| `RoomDraft` | Gemini's unconfirmed guess at a `Room` |
+| `Room` | Length, width, height, one material per surface, and a list of `Opening` |
+| `Opening` | A door, window, or whiteboard that must stay clear: surface, position, and size |
+| `Treatment` | A catalog item: price, absorption by band, source link, and date checked |
+| `Placement` | One `Treatment` on one surface: position and size |
+| `SimResult` | Reverb time by band, the headline number, and a noise-free STI estimate |
+| `PlanAttempt` | A list of `Placement`, its cost, and either a `SimResult` or the reasons it was rejected |
+
+## Server routes
+
+| Route | In | Out | Time limit |
+|---|---|---|---|
+| `POST /api/room` | Resized photos, 4 MB in total at most | `RoomDraft`, checked with Zod | 60 s |
+| `POST /api/plan` | Confirmed `Room` and budget | A stream of `PlanAttempt`, then the best valid one | 300 s, and the loop stops itself at 120 s |
+
+## Simulator
+
+- Box-shaped rooms only.
+- Four bands (500, 1000, 2000, and 4000 Hz) traced in one pass, with 10,000 rays and a fixed seed.
+- The headline number is the average of 500, 1000, and 2000 Hz.
+
+## When things go wrong
+
+- A layout that is over budget, overlapping, or on a blocked surface goes back to Gemini with the reason.
+- If Gemini is unavailable, the app offers a saved run labeled "Recorded run".
+- If the budget cannot reach the target, the app says so.
+
+## Done when
+
+- The full flow works on the public site, in incognito, on a laptop and a phone.
+- A prediction for a real room was committed before the room was measured, and both numbers are published.
+
+## Not building
+
+Video scanning, odd-shaped rooms, accounts, a database, compliance reports, live voice, contractor quotes, and business features.
