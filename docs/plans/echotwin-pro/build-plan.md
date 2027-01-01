@@ -138,9 +138,9 @@ flowchart LR
 
 - Retry 429 and 503 errors at most twice, with backoff, because failed calls still count against quota.
 - Limit visitors with Vercel's built-in firewall rule, not app code. The Hobby plan includes one rate-limit rule, counted per IP address, with a window of up to 10 minutes.
-- Start with 20 requests to `/api/` per 10 minutes, then adjust after the outside test on January 7.
+- Start with 10 requests to `/api/` per 10 minutes, which is about 5 full visits, then adjust after the outside test on January 7.
 - Do not use a cookie counter, because opening an incognito window resets it. Do not use an in-memory `Map`, because it is not shared between server instances.
-- If billing is on, set an AI Studio project spend cap and keep auto-reload off. The cap can run about 10 minutes late, so it is a safety net and not a hard stop.
+- Set a $10 AI Studio project spend cap and keep auto-reload off. The cap can run about 10 minutes late, so it is a safety net and not a hard stop.
 - If Gemini is unavailable, offer a recorded run labeled "Recorded run".
 
 ## 6. The real-room proof
@@ -220,6 +220,27 @@ These are quick checks, not approval gates or review rounds.
 | Thu, Jan 7 | Ask 3 people to try the app. |
 | Sat, Jan 9 | Record the video and submit. |
 
+### Gemini budget: $10 in total
+
+Costs are estimates until step 3b measures them: about $0.20 per full visit, and $0.40 at worst.
+A full visit is one room reading and one planning run.
+
+| Use | Live calls allowed | Likely | Worst |
+|---|---|---|---|
+| 1b | 2 runs of `npm run check:gemini` | $0.05 | $0.05 |
+| 1c | 5 room readings | $0.15 | $0.30 |
+| 3b | 5 planning runs, one saved as the recorded run | $0.85 | $1.70 |
+| 3c | 3 outside testers, one visit each | $0.60 | $1.20 |
+| 4a | The one full live test: 3 visits, on a laptop and a phone | $0.60 | $1.20 |
+| 4b | 2 visits for the video | $0.40 | $0.80 |
+| **Before judging** | | **$2.65** | **$5.25** |
+| **Left for judging** | | **$7.35** | **$4.75** |
+
+- Everything else uses saved Gemini replies: automatic tests, screen work, error states, and debugging.
+- Save the reply from every live call, so it can be replayed for free.
+- Stop live testing when $5 is spent, whatever step we are on.
+- Log tokens for every live call, and replace these estimates after step 3b.
+
 ### If we run late
 
 - **Never cut:** 2a, 2e, or a live Gemini call.
@@ -286,7 +307,7 @@ Include captions and a visible decay curve for judges watching on mute.
 
 | Risk | Plan |
 |---|---|
-| Free Gemini quota is too small for judging | Check on January 3. Decide then whether to add the minimum prepay, usually $5. |
+| The $10 Gemini budget runs out | Follow the budget in section 7. Visitors then get the labeled recorded run. |
 | The planning loop runs too long | Stop at 120 s and return the best valid layout. The Vercel limit is 300 s. |
 | A visitor burns the Gemini quota | Vercel firewall rule per IP address, plus the labeled recorded run. |
 | Prepaid Gemini credit runs out during judging | Calls stop at $0. Check the balance daily from January 11 to 18. |

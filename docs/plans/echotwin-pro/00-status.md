@@ -44,5 +44,6 @@ Tick a step only when its pass check in section 7 of the plan is met.
 - The event application is approved.
 - Gemini free tier, seen live on January 2: 20 requests per day per model, for both `gemini-helium` and `gemini-3.8-flash`. It resets at midnight Pacific time.
 - 1b is written (`npm run check:gemini`) but has not passed: both models returned 429 because the daily limit was already used up.
+- Gemini budget: $10 in total. Live calls are limited per step, as set out in section 7 of the plan.
 - The `@google/genai` SDK retries failed calls 4 times by default. Pass `maxRetries` on every call to stay within the plan's limit of 2.
 - Still unknown: whether the documented Interactions API tool calls work with a real key, and which real room will be tested.
