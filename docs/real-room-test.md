@@ -10,7 +10,7 @@ The one rule that matters: **commit and push the prediction before any blanket g
   - A shared stairwell is an escape route, so use one only with permission, and never narrow it.
   - A living room with a sofa and curtains is a poor choice, because it is already soft.
   - **Bathroom:** the last resort. Only 1000 and 2000 Hz may be compared.
-  - **Bare concrete block:** avoid it. It absorbs about 5 to 10 times more than brick, and the app's "Bare brick or block" option uses brick values. Painted block is fine.
+  - **Bare concrete block:** avoid it. It can absorb 4 to 10 times more than brick, and the app's "Bare brick or block" option uses brick values. Painted block is fine.
 - [ ] Pack a tape measure, masking tape, a stool, the laptop, the phone with a hotspot, all your blankets and duvets, and something to hang them on.
 - [ ] On an iPhone, set Settings > Apps > Voice Memos > Audio Quality to **Lossless**.
 - [ ] Start a test recording, open Control Center, tap the Voice Memos controls, and choose **Standard**, not Voice Isolation ([Apple's steps](https://support.apple.com/101993), iOS 26 or later). Leave "Enhance Recording" off.
