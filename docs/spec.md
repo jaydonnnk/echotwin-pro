@@ -31,9 +31,9 @@ Lengths are stored in meters, and the screen shows feet.
 
 | Type | Holds |
 |---|---|
-| `RoomDraft` | Gemini's unconfirmed guess at a `Room` |
+| `RoomDraft` | Gemini's unconfirmed guess at a `Room`, how it judged the size, and the surfaces no photo showed |
 | `Room` | Length, width, height, one material per surface, and a list of `Opening` |
-| `Opening` | A door, window, or whiteboard that must stay clear: surface, position, and size |
+| `Opening` | A door, window, whiteboard, or other wall item that must stay clear: name, surface, position, and size |
 | `Treatment` | A catalog item: price, absorption by band, source link, and date checked |
 | `Placement` | One `Treatment` on one surface: position and size |
 | `SimResult` | Reverb time by band, the headline number, and a noise-free STI estimate |

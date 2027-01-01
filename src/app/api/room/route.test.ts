@@ -7,11 +7,13 @@ vi.mock("@google/genai", () => ({
   },
 }));
 
+import { RESPONSE_SCHEMA } from "@/server/read-room";
 import { POST } from "./route";
 
 const reading = {
   isRoom: true,
-  sizeBasis: "The door is about 2.03 m tall.",
+  sizeBasis: "the door (6.7 ft tall)",
+  unseen: ["back"],
   room: {
     width: 6,
     length: 8,
@@ -60,7 +62,14 @@ describe("POST /api/room", () => {
     expect(response.status).toBe(200);
     const draft = await response.json();
     expect(draft.sizeBasis).toBe(reading.sizeBasis);
+    expect(draft.unseen).toEqual(["back"]);
     expect(draft.room.openings[0]).toMatchObject({ left: 4, width: 2 });
+  });
+
+  it("sends Gemini a format without limits, which it refuses as too complex", () => {
+    expect(JSON.stringify(RESPONSE_SCHEMA)).not.toMatch(
+      /minimum|maximum|minItems|maxItems|minLength|maxLength|pattern/i,
+    );
   });
 
   it("asks Gemini not to store the photos, and not to retry", async () => {
@@ -116,6 +125,7 @@ describe("POST /api/room", () => {
   it.each([
     ["text that is not JSON", "The room is nice."],
     ["an empty reply", ""],
+    ["an unknown unseen surface", { ...reading, unseen: ["roof"] }],
     ["an unknown material", { ...reading, room: { ...reading.room, surfaces: { ...reading.room.surfaces, floor: "lava" } } }],
     ["an impossible size", { ...reading, room: { ...reading.room, height: 400 } }],
   ])("reports %s without crashing", async (_name, value) => {

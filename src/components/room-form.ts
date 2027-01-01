@@ -14,6 +14,7 @@ const METERS_PER_FOOT = 0.3048;
 export type OpeningForm = {
   id: number;
   kind: OpeningKind;
+  name?: string;
   wall: Wall;
   left: string;
   bottom: string;
@@ -45,6 +46,7 @@ export function formFromRoom(room: Room): RoomForm {
     openings: room.openings.map((opening, id) => ({
       id,
       kind: opening.kind,
+      name: opening.name,
       wall: opening.wall,
       left: toFeet(opening.left),
       bottom: toFeet(opening.bottom),
@@ -66,6 +68,7 @@ export function roomFromForm(form: RoomForm): {
     openings: form.openings.map(
       (opening): Opening => ({
         kind: opening.kind,
+        name: opening.name,
         wall: opening.wall,
         left: toMeters(opening.left),
         bottom: toMeters(opening.bottom),

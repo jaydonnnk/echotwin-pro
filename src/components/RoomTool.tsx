@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MAX_PHOTOS, MAX_TOTAL_BYTES, MIN_PHOTOS } from "@/photo-limits";
-import type { Room, RoomDraft } from "@/room";
+import type { Room, RoomDraft, Surface } from "@/room";
 import { shrinkPhoto } from "./photos";
 import { BLANK_ROOM, formFromRoom, type RoomForm } from "./room-form";
 import { RoomEditor } from "./RoomEditor";
@@ -47,6 +47,7 @@ export function RoomTool() {
   const [problem, setProblem] = useState<string | null>(null);
   const [form, setForm] = useState<RoomForm | null>(null);
   const [sizeBasis, setSizeBasis] = useState<string | null>(null);
+  const [unseen, setUnseen] = useState<Surface[]>([]);
   const [room, setRoom] = useState<Room | null>(null);
 
   const nextId = useRef(0);
@@ -95,6 +96,7 @@ export function RoomTool() {
       const draft = await requestReading(photos);
       setForm(formFromRoom(draft.room));
       setSizeBasis(draft.sizeBasis);
+      setUnseen(draft.unseen);
       setStep("edit");
     } catch (error) {
       setProblem(messageFrom(error));
@@ -106,6 +108,7 @@ export function RoomTool() {
   function enterByHand() {
     setForm(formFromRoom(BLANK_ROOM));
     setSizeBasis(null);
+    setUnseen([]);
     setProblem(null);
     setStep("edit");
   }
@@ -160,6 +163,7 @@ export function RoomTool() {
         )}
         <RoomEditor
           form={form}
+          unseen={unseen}
           onChange={setForm}
           onConfirm={(confirmed) => {
             setRoom(confirmed);

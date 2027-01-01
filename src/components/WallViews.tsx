@@ -1,5 +1,5 @@
 import {
-  OPENING_LABELS,
+  openingName,
   SURFACE_LABELS,
   WALLS,
   wallWidth,
@@ -32,7 +32,7 @@ export function WallViews({ room }: { room: Room }) {
                       key={i}
                       className={styles.opening}
                       data-kind={opening.kind}
-                      title={OPENING_LABELS[opening.kind]}
+                      title={openingName(opening)}
                       style={{
                         left: percent(opening.left, width),
                         bottom: percent(opening.bottom, room.height),

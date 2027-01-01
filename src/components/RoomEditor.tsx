@@ -4,12 +4,14 @@ import {
   MATERIALS,
   OPENING_KINDS,
   OPENING_LABELS,
+  openingName,
   SURFACE_LABELS,
   SURFACES,
   WALLS,
   type Material,
   type OpeningKind,
   type Room,
+  type Surface,
   type Wall,
 } from "@/room";
 import { roomFromForm, type OpeningForm, type RoomForm } from "./room-form";
@@ -57,10 +59,12 @@ function SelectField<T extends string>({
   label,
   value,
   options,
+  note,
   onChange,
 }: {
   label: string;
   value: T;
+  note?: string;
   options: readonly (readonly [T, string])[];
   onChange: (value: T) => void;
 }) {
@@ -71,6 +75,7 @@ function SelectField<T extends string>({
       <select
         id={id}
         value={value}
+        aria-describedby={note ? `${id}-note` : undefined}
         onChange={(event) => onChange(event.target.value as T)}
       >
         {options.map(([key, text]) => (
@@ -79,6 +84,11 @@ function SelectField<T extends string>({
           </option>
         ))}
       </select>
+      {note && (
+        <span id={`${id}-note`} className={styles.fieldNote}>
+          {note}
+        </span>
+      )}
     </div>
   );
 }
@@ -105,11 +115,14 @@ const WALL_OPTIONS = WALLS.map((key): [Wall, string] => [
 
 export function RoomEditor({
   form,
+  unseen,
   onChange,
   onConfirm,
   onBack,
 }: {
   form: RoomForm;
+  /** Surfaces that no photo showed, so Gemini guessed their material. */
+  unseen: readonly Surface[];
   onChange: (form: RoomForm) => void;
   onConfirm: (room: Room) => void;
   onBack: () => void;
@@ -120,6 +133,7 @@ export function RoomEditor({
   if (room && JSON.stringify(room) !== JSON.stringify(lastRoom)) {
     setLastRoom(room);
   }
+  const [checked, setChecked] = useState<readonly Surface[]>([]);
   const errorCount = Object.keys(errors).length;
 
   const setOpening = (id: number, change: Partial<OpeningForm>) =>
@@ -186,12 +200,18 @@ export function RoomEditor({
               label={SURFACE_LABELS[surface]}
               value={form.surfaces[surface]}
               options={MATERIAL_OPTIONS}
-              onChange={(material) =>
+              note={
+                unseen.includes(surface) && !checked.includes(surface)
+                  ? "Not in your photos. This is a guess."
+                  : undefined
+              }
+              onChange={(material) => {
+                setChecked([...checked, surface]);
                 onChange({
                   ...form,
                   surfaces: { ...form.surfaces, [surface]: material },
-                })
-              }
+                });
+              }}
             />
           ))}
         </div>
@@ -220,7 +240,7 @@ export function RoomEditor({
               <li key={opening.id}>
                 <div className={styles.openingHead}>
                   <span className={styles.badge}>{i + 1}</span>
-                  <strong>{OPENING_LABELS[opening.kind]}</strong>
+                  <strong>{openingName(opening)}</strong>
                   <button
                     type="button"
                     className={styles.link}
@@ -242,7 +262,9 @@ export function RoomEditor({
                     label="What it is"
                     value={opening.kind}
                     options={KIND_OPTIONS}
-                    onChange={(kind) => setOpening(opening.id, { kind })}
+                    onChange={(kind) =>
+                      setOpening(opening.id, { kind, name: undefined })
+                    }
                   />
                   <SelectField
                     label="Wall"

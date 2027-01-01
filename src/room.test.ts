@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import saved from "./fixtures/drawn-classroom.json";
-import { fitOpenings, roomSchema, type Opening, type Room } from "./room";
+import { fitOpenings, openingName, roomSchema, type Opening, type Room } from "./room";
 
 const door: Opening = {
   kind: "door",
@@ -55,6 +55,17 @@ describe("roomSchema", () => {
   });
 });
 
+describe("openingName", () => {
+  it.each([
+    ["air conditioner", "Air conditioner"],
+    ["  ", "Other"],
+    [undefined, "Other"],
+    ["x".repeat(99), "X" + "x".repeat(39)],
+  ])("turns %j into %j", (name, expected) => {
+    expect(openingName({ kind: "other", name })).toBe(expected);
+  });
+});
+
 describe("fitOpenings", () => {
   it("leaves openings that fit alone", () => {
     expect(fitOpenings(room)).toEqual(room);
@@ -63,6 +74,12 @@ describe("fitOpenings", () => {
   it("trims an opening that runs past its wall", () => {
     const fitted = fitOpenings(withDoor({ left: 3.5, height: 5 }));
     expect(fitted.openings[0]).toMatchObject({ left: 3.5, width: 0.5, height: 2.7 });
+    expect(roomSchema.safeParse(fitted).success).toBe(true);
+  });
+
+  it("trims an opening that starts before the corner or below the floor", () => {
+    const fitted = fitOpenings(withDoor({ left: -0.25, bottom: -0.5 }));
+    expect(fitted.openings[0]).toMatchObject({ left: 0, width: 0.65, bottom: 0, height: 1.5 });
     expect(roomSchema.safeParse(fitted).success).toBe(true);
   });
 

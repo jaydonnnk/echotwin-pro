@@ -229,6 +229,12 @@
   line-height: 1.35;
 }
 
+.fieldNote {
+  color: #7a4a00;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
 /* Areas to keep clear */
 
 .openings {
