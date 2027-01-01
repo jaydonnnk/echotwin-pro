@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MAX_PHOTOS, MAX_TOTAL_BYTES, MIN_PHOTOS } from "@/photo-limits";
 import type { Room, RoomDraft, Surface } from "@/room";
+import { ListenButton } from "./ListenButton";
 import { shrinkPhoto } from "./photos";
 import { BLANK_ROOM, formFromRoom, type RoomForm } from "./room-form";
 import { RoomEditor } from "./RoomEditor";
@@ -124,9 +125,9 @@ export function RoomTool() {
           Your room is confirmed
         </h2>
         <RoomSummary room={room} />
+        <ListenButton room={room} />
         <p className={styles.help}>
-          Treatment plans and before and after sound are not built yet. They
-          come next.
+          Treatment plans are not built yet. They come next.
         </p>
         <button
           type="button"
