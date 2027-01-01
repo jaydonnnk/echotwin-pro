@@ -33,7 +33,7 @@ The one rule that matters: **commit and push the prediction before any blanket g
 - [ ] Put the phone on the stool, at least 1 m from every wall. Mark its place with tape.
 - [ ] Mark your own place with tape, at least 1 m from the phone. 2 m is better.
 - [ ] Close the doors and windows. Turn off fans. Only you stay in the room.
-- [ ] Record one memo. Wait 3 seconds, then give 6 single, hard claps. After each clap, wait for silence and then 3 seconds more. Stand still.
+- [ ] Record one memo. Wait 3 seconds, then give 6 single, hard claps with cupped hands, which makes a deeper sound. After each clap, wait for silence and then 3 seconds more. Stand still.
 - [ ] Put the laptop on a marked spot, and play the dry voice clip. Write down the volume number. Record it as a second memo.
 - [ ] Send the clap memo to `recordings/bare/` and the voice memo to `recordings/voice/`.
 - [ ] Run `npm run real-room -- measure real-room/garage bare`. If it refuses the claps, record them again now.

@@ -7,7 +7,11 @@ const reading = z.number().positive().nullable();
 const readings = z.tuple([reading, reading, reading, reading]);
 
 const recordingSchema = z.object({
-  file: z.string(),
+  /**
+   * A plain number, such as "bare 1". The phone's own file name is never saved,
+   * because Voice Memos can name a recording after the place it was made in.
+   */
+  name: z.string(),
   /** Fingerprint of the recording, which itself stays out of Git. */
   sha256: z.string(),
   recordedAt: z.iso.datetime(),

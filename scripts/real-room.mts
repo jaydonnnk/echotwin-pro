@@ -186,20 +186,20 @@ function measure(folder: string, phase: string | undefined) {
       const twin = bare.find((recording) => recording.sha256 === sha256);
       if (twin) {
         throw new Stop(
-          `${file} is the same recording as the bare-room ${twin.file}.`,
+          `${file} is the same recording as "${twin.name}".`,
         );
       }
     }
   }
 
-  const results = recordings.map((recording): RecordingResult => {
-    const { samples, sampleRate, file, sha256, timeSource } = recording;
+  const results = recordings.map((recording, i): RecordingResult => {
+    const { samples, sampleRate, sha256, timeSource } = recording;
     const reading = analyzeClaps(samples, sampleRate);
     const bands = reading.ok ? reading.bands : [];
     const perBand = <T,>(pick: (band: number) => T) =>
       BANDS.map((_, band) => pick(band)) as [T, T, T, T];
     return {
-      file,
+      name: `${phase} ${i + 1}`,
       sha256,
       recordedAt: recording.recordedAt.toISOString(),
       timeSource,
@@ -219,8 +219,10 @@ function measure(folder: string, phase: string | undefined) {
         : [reading.message],
     };
   });
-  for (const result of results) {
-    console.log(`\n${result.file}, recorded ${result.recordedAt}`);
+  results.forEach((result, i) => {
+    console.log(
+      `\n${recordings[i].file}, recorded ${recordings[i].recordedAt.toLocaleString()}`,
+    );
     BANDS.forEach((hz, band) => {
       const time = result.reverbTimes[band];
       const detail =
@@ -230,7 +232,7 @@ function measure(folder: string, phase: string | undefined) {
       console.log(`  ${String(hz).padStart(4)} Hz  ${seconds(time)}${detail}`);
     });
     result.refusals.forEach((refusal) => console.log(`  Refused: ${refusal}`));
-  }
+  });
 
   const reverbTimes = combine(results);
   if (reverbTimes[1] === null || reverbTimes[2] === null) {
@@ -255,8 +257,19 @@ function measure(folder: string, phase: string | undefined) {
   );
 }
 
-function printPrediction({ prediction, madeUp }: PredictionFile) {
+const FEET = 0.3048;
+
+function printPrediction({ prediction, madeUp, input }: PredictionFile) {
   if (madeUp) console.log(`\n${MADE_UP}`);
+  const { room, blankets } = input.plan;
+  const sides = [room.width, room.length, room.height];
+  const area = blankets.reduce((sum, { width, height }) => sum + width * height, 0);
+  console.log(
+    `\nRoom:     ${sides.map((side) => side.toFixed(2)).join(" x ")} m (${sides.map((side) => (side / FEET).toFixed(1)).join(" x ")} ft), width x length x height`,
+  );
+  console.log(
+    `Blankets: ${blankets.length}, ${area.toFixed(1)} m2 in all (${(area / FEET ** 2).toFixed(0)} sq ft)`,
+  );
   console.log(
     "\n  Band     Bare measured  Model before  Model after  Absorption added  Treated, modeled",
   );
@@ -354,8 +367,8 @@ function compare(folder: string) {
   const treated = readMeasurement(files.treated);
   requirePredictionFirst(
     folder,
-    treated.recordings.map(({ file, recordedAt }) => ({
-      file,
+    treated.recordings.map(({ name, recordedAt }) => ({
+      file: `the recording "${name}"`,
       recordedAt: Date.parse(recordedAt),
     })),
   );
