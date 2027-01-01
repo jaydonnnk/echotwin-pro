@@ -40,7 +40,7 @@ export function WallViews({ room }: { room: Room }) {
                         height: percent(opening.height, room.height),
                       }}
                     >
-                      {i + 1}
+                      <span>{i + 1}</span>
                     </span>
                   ),
               )}

@@ -4,7 +4,7 @@ Current plan: `build-plan.md` (v2, last checked January 2, 2027).
 Prompt for a new agent: `handoff-prompt.md`.
 The original plan is kept in `build-plan-v1-archived.md`. Do not follow it.
 
-**Next step:** 1c
+**Next step:** 2a
 
 ## Steps
 
@@ -14,7 +14,7 @@ Tick a step only when its pass check in section 7 of the plan is met.
 
 - [x] 1a (Jan 2) - Spec, public repo, tests on push, first deploy
 - [x] 1b (Jan 2) - One live Interactions API tool call
-- [ ] 1c (Jan 2) - Photo upload, room reading, confirm form
+- [x] 1c (Jan 2) - Photo upload, room reading, confirm form
 
 **Phase 2 - Physics, sound, and proof**
 
@@ -44,10 +44,13 @@ Tick a step only when its pass check in section 7 of the plan is met.
 - The event application is approved.
 - 1b passed on January 2 with `gemini-helium`: two calls, 44.8 s, 513 tokens. `gemini-3.8-flash` returned 503 and is still unproven.
 - `gemini-helium` uses `high` thinking by default, which is slow. Set `thinking_level` on every call.
-- Room reading uses `low` thinking: 25-32 s and about $0.02 a reading. `minimal` took 20 s but misjudged the length by 21%.
+- 1c passed on January 2: three real photos read on the public site in 23.2 s. The sizes were not checked with a tape measure.
+- Room reading uses `low` thinking: 23-37 s and about $0.02 a reading. On drawn rooms the length was off by 3-29%, so users must check it. `minimal` took 20 s but misjudged the length by 21%.
 - For 3b: each `gemini-helium` call took about 20 s even with `minimal` thinking, so 120 s allows only about five turns.
 - Gemini Free Tier allows 20 requests per day per model. The current key belongs to an account with billing.
 - Gemini budget and live-call limits are in section 7 of the plan.
 - The `@google/genai` SDK retries failed calls 4 times by default. Pass `maxRetries` on every call to stay within the plan's limit of 2.
+- Gemini refuses a response format with number or length limits ("too many states for serving"). Send simple shapes, and enforce limits in our own code.
+- All live readings allowed before the Cloud credit is confirmed are used. Use the saved replies in `src/fixtures/`.
 - The Vercel firewall rule is live and tested: 10 requests to `/api/` per 10 minutes per IP address. Testing from one place uses up the same limit.
 - Still unknown: whether the $31 Cloud credit covers Gemini calls, and which real room will be tested.

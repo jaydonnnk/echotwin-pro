@@ -291,21 +291,26 @@
 
 .wall {
   position: relative;
-  overflow: hidden;
   border-bottom: 3px solid var(--ink);
   background: var(--wall);
 }
 
 .opening {
   position: absolute;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: var(--ink-soft);
   color: #ffffff;
   font-size: 0.95rem;
   font-weight: 700;
   line-height: 1;
+}
+
+/* Sits on its own patch of color, so it stays readable on very short areas. */
+.opening span {
+  padding: 0.1rem;
+  background: inherit;
 }
 
 .opening[data-kind="window"] {
