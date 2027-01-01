@@ -138,9 +138,9 @@ flowchart LR
 
 - Retry 429 and 503 errors at most twice, with backoff, because failed calls still count against quota.
 - Limit visitors with Vercel's built-in firewall rule, not app code. The Hobby plan includes one rate-limit rule, counted per IP address, with a window of up to 10 minutes.
-- Start with 10 requests to `/api/` per 10 minutes, which is about 5 full visits, then adjust after the outside test on January 7.
+- Start with 10 requests to `/api/` per 10 minutes, which is about 5 full visits, then adjust after the outside test on January 6.
 - Do not use a cookie counter, because opening an incognito window resets it. Do not use an in-memory `Map`, because it is not shared between server instances.
-- Set a $10 AI Studio project spend cap and keep auto-reload off. The cap can run about 10 minutes late, so it is a safety net and not a hard stop.
+- Set a $20 AI Studio project spend cap for January and keep auto-reload off. The cap can run about 10 minutes late, so it is a safety net and not a hard stop.
 - If Gemini is unavailable, offer a recorded run labeled "Recorded run".
 
 ## 6. The real-room proof
@@ -174,31 +174,35 @@ Each step has one pass check.
 Do not start a step until every step in its "Needs" column has passed.
 These are quick checks, not approval gates or review rounds.
 
+The Gemini steps (1c, 3a, 3b) and the steps they need (2a, 2c) run January 2-4, because the Google Cloud credit expires around January 5.
+
 ### Phase 1 - Foundation (January 2-3)
 
 | Step | Day | Build | Needs | Passes when |
 |---|---|---|---|---|
 | **1a** | Sat, Jan 2 | One-page spec, public repo, Next.js app, tests and lint on push, first deploy | - | The public link opens in incognito, and tests run on push |
-| **1b** | Sun, Jan 3 | One live Interactions API tool call with a real key | 1a | Gemini calls a dummy tool, gets the result, and answers |
-| **1c** | Sun, Jan 3 | Photo upload, `/api/room`, confirm form | 1b | On the public site, a real photo returns a size, materials, and blocked surfaces that the user can correct |
+| **1b** | Sat, Jan 2 | One live Interactions API tool call with a real key | 1a | Gemini calls a dummy tool, gets the result, and answers |
+| **1c** | Sat, Jan 2 | Photo upload, `/api/room`, confirm form | 1b | On the public site, a real photo returns a size, materials, and blocked surfaces that the user can correct |
 
-### Phase 2 - Physics, sound, and proof (January 4-5)
+### Phase 2 - Physics, sound, and proof (January 3-5)
 
 | Step | Day | Build | Needs | Passes when |
 |---|---|---|---|---|
-| **2a** | Mon, Jan 4 | Simulator | 1a | Evenly covered rooms match Eyring within 10%, and one run is under 1 s on Vercel |
+| **2a** | Sun, Jan 3 | Simulator | 1a | Evenly covered rooms match Eyring within 10%, and one run is under 1 s on Vercel |
 | **2b** | Mon, Jan 4 | Clap analysis | 1a | A known 1.2 s decay reads within 5%, and noisy recordings are refused |
-| **2c** | Mon, Jan 4 | 3D box view | 1c | The confirmed room, openings, and panels appear in the right places |
+| **2c** | Sun, Jan 3 | 3D box view | 1c | The confirmed room, openings, and panels appear in the right places |
 | **2d** | Tue, Jan 5 | Before/after audio | 2a | The same voice plays both ways at the same volume setting, and the difference is easy to hear |
 | **2e** | Tue, Jan 5 | Real-room test | 2a, 2b | The prediction is committed first, then the measured result is recorded |
 
-### Phase 3 - Gemini planning (January 6-7)
+### Phase 3 - Gemini planning (January 3-6)
 
 | Step | Day | Build | Needs | Passes when |
 |---|---|---|---|---|
-| **3a** | Wed, Jan 6 | Treatment catalog and layout checks | 2a | Every item has a source link, and bad layouts are rejected |
-| **3b** | Wed, Jan 6 | Planning loop, `/api/plan`, attempt list, simple baseline | 1b, 2c, 3a | On the public site, Gemini tries layouts live and returns a valid plan within 120 s |
-| **3c** | Thu, Jan 7 | Two sample rooms, error states, recorded fallback, firewall rule | 2d, 2e, 3b | 3 people reach the listen button without help |
+| **3a** | Sun, Jan 3 | Treatment catalog and layout checks | 2a | Every item has a source link, and bad layouts are rejected |
+| **3b** | Mon, Jan 4 | Planning loop, `/api/plan`, attempt list, simple baseline | 1b, 2c, 3a | On the public site, Gemini tries layouts live and returns a valid plan within 120 s |
+| **3c** | Wed, Jan 6 | Two sample rooms, error states, recorded fallback, firewall rule | 2d, 2e, 3b | 3 people reach the listen button without help |
+
+January 7 is slack for anything that slipped.
 
 ### Phase 4 - Finish (January 8-10)
 
@@ -212,41 +216,42 @@ These are quick checks, not approval gates or review rounds.
 
 | By | Task |
 |---|---|
-| Sat, Jan 2 | Pick the test room. Create a separate Gemini project. |
-| Sun, Jan 3 | Check live quotas in AI Studio. Take room photos. Record bare-room claps. |
+| Sat, Jan 2 | Pick the test room and take photos of it. Check that the Cloud credit pays for Gemini calls. |
+| Sun, Jan 3 | Record bare-room claps. |
 | Mon, Jan 4 | Record the dry voice clip in the quietest, softest room you have. |
-| Tue, Jan 5 | Run the before and after test, including the voice recordings. |
-| Wed, Jan 6 | Join the Discord unblock session if stuck. |
-| Thu, Jan 7 | Ask 3 people to try the app. |
+| Tue, Jan 5 | Run the before and after test, including the voice recordings. Top up Gemini credit. |
+| Wed, Jan 6 | Ask 3 people to try the app. Join the Discord unblock session if stuck. |
 | Sat, Jan 9 | Record the video and submit. |
 
-### Gemini budget: $10 in total
+### Gemini budget
 
 Costs are estimates until step 3b measures them: about $0.20 per full visit, and $0.40 at worst.
 A full visit is one room reading and one planning run.
 
-| Use | Live calls allowed | Likely | Worst |
-|---|---|---|---|
-| 1b | 2 runs of `npm run check:gemini` | $0.05 | $0.05 |
-| 1c | 5 room readings | $0.15 | $0.30 |
-| 3b | 5 planning runs, one saved as the recorded run | $0.85 | $1.70 |
-| 3c | 3 outside testers, one visit each | $0.60 | $1.20 |
-| 4a | The one full live test: 3 visits, on a laptop and a phone | $0.60 | $1.20 |
-| 4b | 2 visits for the video | $0.40 | $0.80 |
-| **Before judging** | | **$2.65** | **$5.25** |
-| **Left for judging** | | **$7.35** | **$4.75** |
+| Period | Paid by | Limit |
+|---|---|---|
+| Building, until about January 5 | The $31 Google Cloud credit, once Billing > Reports shows it covers Gemini calls | $10 |
+| Testers, video, and judging, January 6-18 | A top-up of $5 at least, and $10 if possible | The top-up |
 
-- Everything else uses saved Gemini replies: automatic tests, screen work, error states, and debugging.
+| Use | Live calls allowed | Until the credit is confirmed |
+|---|---|---|
+| 1c | 15 room readings | 5 |
+| 3b | 30 planning runs, one saved as the recorded run | 5 |
+| 3c | 3 outside testers, one visit each | Same |
+| 4a | The one full live test: 3 visits, on a laptop and a phone | Same |
+| 4b | 2 visits for the video | Same |
+
+- Automatic tests, screen work, error states, and debugging use saved Gemini replies.
 - Save the reply from every live call, so it can be replayed for free.
-- Stop live testing when $5 is spent, whatever step we are on.
 - Log tokens for every live call, and replace these estimates after step 3b.
+- Judging needs live Gemini calls. The submission guide checks runtime Gemini use and working access before human judging.
 
 ### If we run late
 
 - **Never cut:** 2a, 2e, or a live Gemini call.
 - **Cut first:** animated rays in 2c, then the in-app clap tool in 2b. Keep the clap analysis itself, because 2e needs it.
 - **Then cut:** the catalog down to 3 items, then the classroom sample room.
-- **Checkpoint, January 6, end of day:** if 3b is not working, ship a single Gemini proposal scored by the simulator.
+- **Checkpoint, January 4, end of day:** if 3b is not working, ship a single Gemini proposal scored by the simulator.
 
 **Sample rooms:**
 
@@ -307,7 +312,8 @@ Include captions and a visible decay curve for judges watching on mute.
 
 | Risk | Plan |
 |---|---|
-| The $10 Gemini budget runs out | Follow the budget in section 7. Visitors then get the labeled recorded run. |
+| The Cloud credit does not cover Gemini calls | Check Billing > Reports on January 2. If it does not, use the smaller limits in section 7. |
+| Gemini credit runs out | Follow the budget in section 7. Visitors then get the labeled recorded run. |
 | The planning loop runs too long | Stop at 120 s and return the best valid layout. The Vercel limit is 300 s. |
 | A visitor burns the Gemini quota | Vercel firewall rule per IP address, plus the labeled recorded run. |
 | Prepaid Gemini credit runs out during judging | Calls stop at $0. Check the balance daily from January 11 to 18. |
