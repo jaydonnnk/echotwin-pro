@@ -57,8 +57,13 @@ const DEFAULT_SEED = 20_270_109;
 /** At 20 °C, the same temperature as the air absorption. */
 export const SPEED_OF_SOUND = 343;
 
-/** A ray stops once every band is 60 dB down. */
-const FADED = 1e-6;
+/**
+ * Once every band of a ray is 30 dB down, 1 in 10 is kept and carries the energy
+ * of all 10. This leaves the average unchanged, and nearly halves the work in hard
+ * rooms. The reverb time is fitted to the first 25 dB, where few rays are thinned.
+ */
+const FADED = 1e-3;
+const KEPT = 0.1;
 const STEP_SECONDS = 0.001;
 /** Only a stop for a room that hardly fades at all. */
 const MAX_SECONDS = 60;
@@ -73,17 +78,18 @@ const ORDER: readonly Surface[] = [
   "ceiling",
 ];
 
-/** Numbers per patch: a rectangle (u0, u1, v0, v1), then what it reflects. */
-const PATCH = 8;
+/** Numbers per layer: a rectangle (u0, u1, v0, v1), then what it reflects. */
+const LAYER = 8;
 
 const reflected = (absorption: Bands) =>
-  Float64Array.from(absorption, (a) => 1 - Math.min(1, Math.max(0, a)));
+  absorption.map((a) => 1 - Math.min(1, Math.max(0, a)));
 
 /**
- * The patches on one surface, in the room's own axes: x runs from the left wall
- * to the right, y from the front wall to the back, and z up from the floor.
+ * What a ray can hit on one surface, top layer first: panels, then openings,
+ * then the surface itself. Positions are in the room's own axes: x runs from the
+ * left wall to the right, y from the front wall to the back, and z upward.
  */
-function patchesOn(surface: Surface, room: Room, panels: readonly Panel[]) {
+function layersOn(surface: Surface, room: Room, panels: readonly Panel[]) {
   const openings = room.openings.flatMap((opening) => {
     const absorption = OPENING_ABSORPTION[opening.kind]?.values;
     return opening.wall === surface && absorption
@@ -94,8 +100,8 @@ function patchesOn(surface: Surface, room: Room, panels: readonly Panel[]) {
     ...panels.filter((panel) => panel.surface === surface),
     ...openings,
   ];
-  return Float64Array.from(
-    patches.flatMap(({ left, bottom, width, height, absorption }) => {
+  const layers = patches.flatMap(
+    ({ left, bottom, width, height, absorption }) => {
       const up = [bottom, bottom + height];
       const along = [left, left + width];
       const mirrored = (size: number, [from, to]: number[]) => [
@@ -111,8 +117,14 @@ function patchesOn(surface: Surface, room: Room, panels: readonly Panel[]) {
         ceiling: [...along, ...mirrored(room.length, up)],
       }[surface];
       return [...rectangle, ...reflected(absorption)];
-    }),
+    },
   );
+  const base = MATERIAL_ABSORPTION[room.surfaces[surface]].values;
+  return [
+    ...layers,
+    ...[-Infinity, Infinity, -Infinity, Infinity],
+    ...reflected(base),
+  ];
 }
 
 /**
@@ -133,10 +145,16 @@ function traceLosses(
   scattering: number,
 ) {
   const { width, length, height } = room;
-  const bases = ORDER.map((surface) =>
-    reflected(MATERIAL_ABSORPTION[room.surfaces[surface]].values),
+  // Everything sits in one flat array, because this loop runs millions of times.
+  const layers = ORDER.map((surface) => layersOn(surface, room, panels));
+  const layer = Float64Array.from(layers.flat());
+  const firstLayer = new Int32Array(6);
+  for (let i = 1; i < 6; i++) {
+    firstLayer[i] = firstLayer[i - 1] + layers[i - 1].length;
+  }
+  const hasPatches = Uint8Array.from(layers, (list) =>
+    list.length > LAYER ? 1 : 0,
   );
-  const patches = ORDER.map((surface) => patchesOn(surface, room, panels));
   const losses = new Float64Array((MAX_SECONDS / STEP_SECONDS) * 4);
   const stepsPerMeter = 1 / (SPEED_OF_SOUND * STEP_SECONDS);
   const maxMeters = MAX_SECONDS * SPEED_OF_SOUND;
@@ -178,101 +196,116 @@ function traceLosses(
     let e3 = e0;
     const faded = e0 * FADED;
     let meters = 0;
+    let fading = true;
 
-    while (e0 > faded || e1 > faded || e2 > faded || e3 > faded) {
-      // The nearest of the three surfaces ahead. Dividing by 0 gives Infinity.
-      const toX = (dx > 0 ? width - x : x) / Math.abs(dx);
-      const toY = (dy > 0 ? length - y : y) / Math.abs(dy);
-      const toZ = (dz > 0 ? height - z : z) / Math.abs(dz);
-      const distance = Math.min(toX, toY, toZ);
-      meters += distance;
-      if (meters >= maxMeters) break;
-      x += dx * distance;
-      y += dy * distance;
-      z += dz * distance;
+    // One turn of this loop for each new random direction.
+    while (fading) {
+      const speedX = Math.max(Math.abs(dx), 1e-12);
+      const speedY = Math.max(Math.abs(dy), 1e-12);
+      const speedZ = Math.max(Math.abs(dz), 1e-12);
+      // Meters to cross the whole room. A mirror bounce does not change these,
+      // so those bounces need no division, which makes them much faster.
+      const perX = 1 / speedX;
+      const perY = 1 / speedY;
+      const perZ = 1 / speedZ;
+      const acrossX = width * perX;
+      const acrossY = length * perY;
+      const acrossZ = height * perZ;
+      // The surface ahead on each axis: 1 for the far one, 0 for the near one.
+      let farX = dx > 0 ? 1 : 0;
+      let farY = dy > 0 ? 1 : 0;
+      let farZ = dz > 0 ? 1 : 0;
+      // Meters to travel until each of those surfaces is reached.
+      let toX = (farX ? width - x : x) * perX;
+      let toY = (farY ? length - y : y) * perY;
+      let toZ = (farZ ? height - z : z) * perZ;
 
-      // Which surface, and where on it.
       let surface: number;
-      let u: number;
-      let v: number;
-      if (distance === toX) {
-        surface = dx > 0 ? 1 : 0;
-        x = dx > 0 ? width : 0;
-        u = y;
-        v = z;
-      } else if (distance === toY) {
-        surface = dy > 0 ? 3 : 2;
-        y = dy > 0 ? length : 0;
-        u = x;
-        v = z;
-      } else {
-        surface = dz > 0 ? 5 : 4;
-        z = dz > 0 ? height : 0;
-        u = x;
-        v = y;
-      }
-
-      let reflects = bases[surface];
-      let from = 0;
-      const list = patches[surface];
-      for (let p = 0; p < list.length; p += PATCH) {
-        if (
-          u >= list[p] &&
-          u <= list[p + 1] &&
-          v >= list[p + 2] &&
-          v <= list[p + 3]
-        ) {
-          reflects = list;
-          from = p + 4;
+      do {
+        if (toX < toY && toX < toZ) {
+          surface = farX;
+          meters += toX;
+          toY -= toX;
+          toZ -= toX;
+          toX = acrossX;
+          farX ^= 1;
+        } else if (toY < toZ) {
+          surface = 2 + farY;
+          meters += toY;
+          toX -= toY;
+          toZ -= toY;
+          toY = acrossY;
+          farY ^= 1;
+        } else {
+          surface = 4 + farZ;
+          meters += toZ;
+          toX -= toZ;
+          toY -= toZ;
+          toZ = acrossZ;
+          farZ ^= 1;
+        }
+        if (meters >= maxMeters) {
+          fading = false;
           break;
         }
-      }
 
-      const step = Math.floor(meters * stepsPerMeter) * 4;
-      const r0 = reflects[from];
-      const r1 = reflects[from + 1];
-      const r2 = reflects[from + 2];
-      const r3 = reflects[from + 3];
-      losses[step] += e0 * (1 - r0);
-      losses[step + 1] += e1 * (1 - r1);
-      losses[step + 2] += e2 * (1 - r2);
-      losses[step + 3] += e3 * (1 - r3);
-      e0 *= r0;
-      e1 *= r1;
-      e2 *= r2;
-      e3 *= r3;
-
-      if (random() < scattering) {
-        // A random point in a disk, lifted onto the half-ball above it, gives
-        // Lambert's law: most sound leaves close to straight out.
-        let a: number;
-        let b: number;
-        do {
-          a = random() * 2 - 1;
-          b = random() * 2 - 1;
-          squared = a * a + b * b;
-        } while (squared > 1);
-        const out = Math.sqrt(1 - squared) * (surface % 2 === 0 ? 1 : -1);
-        if (surface < 2) {
-          dx = out;
-          dy = a;
-          dz = b;
-        } else if (surface < 4) {
-          dx = a;
-          dy = out;
-          dz = b;
-        } else {
-          dx = a;
-          dy = b;
-          dz = out;
+        let at = firstLayer[surface];
+        if (hasPatches[surface]) {
+          const atX = farX ? width - toX * speedX : toX * speedX;
+          const atY = farY ? length - toY * speedY : toY * speedY;
+          const atZ = farZ ? height - toZ * speedZ : toZ * speedZ;
+          const u = surface < 2 ? atY : atX;
+          const v = surface < 4 ? atZ : atY;
+          // The last layer is the surface itself, and it always matches.
+          while (
+            u < layer[at] ||
+            u > layer[at + 1] ||
+            v < layer[at + 2] ||
+            v > layer[at + 3]
+          ) {
+            at += LAYER;
+          }
         }
-      } else if (surface < 2) {
-        dx = -dx;
-      } else if (surface < 4) {
-        dy = -dy;
-      } else {
-        dz = -dz;
-      }
+
+        const step = ((meters * stepsPerMeter) | 0) * 4;
+        const left0 = e0 * layer[at + 4];
+        const left1 = e1 * layer[at + 5];
+        const left2 = e2 * layer[at + 6];
+        const left3 = e3 * layer[at + 7];
+        losses[step] += e0 - left0;
+        losses[step + 1] += e1 - left1;
+        losses[step + 2] += e2 - left2;
+        losses[step + 3] += e3 - left3;
+        e0 = left0;
+        e1 = left1;
+        e2 = left2;
+        e3 = left3;
+        if (e0 < faded && e1 < faded && e2 < faded && e3 < faded) {
+          fading = random() < KEPT;
+          e0 /= KEPT;
+          e1 /= KEPT;
+          e2 /= KEPT;
+          e3 /= KEPT;
+        }
+      } while (fading && random() >= scattering);
+      if (!fading) break;
+
+      x = farX ? width - toX * speedX : toX * speedX;
+      y = farY ? length - toY * speedY : toY * speedY;
+      z = farZ ? height - toZ * speedZ : toZ * speedZ;
+      // A random point in a disk, lifted onto the half-ball above it, gives
+      // Lambert's law: most sound leaves close to straight out.
+      let a: number;
+      let b: number;
+      do {
+        a = random() * 2 - 1;
+        b = random() * 2 - 1;
+        squared = a * a + b * b;
+      } while (squared > 1);
+      const out = Math.sqrt(1 - squared) * (surface % 2 === 0 ? 1 : -1);
+      dx = surface < 2 ? out : a;
+      dy = surface < 2 ? a : surface < 4 ? out : b;
+      dz = surface < 4 ? b : out;
     }
   }
   return losses;
