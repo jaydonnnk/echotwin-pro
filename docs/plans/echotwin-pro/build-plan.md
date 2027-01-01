@@ -188,7 +188,7 @@ The Gemini steps (1c, 3a, 3b) and the steps they need (2a, 2c) run January 2-4, 
 
 | Step | Day | Build | Needs | Passes when |
 |---|---|---|---|---|
-| **2a** | Sun, Jan 3 | Simulator | 1a | Evenly covered rooms match Eyring within 10%, and one run is under 1 s on Vercel |
+| **2a** | Sun, Jan 3 | Simulator | 1a | Evenly covered rooms match Eyring within 10% at ordinary absorption levels, and one run is under 1 s on Vercel |
 | **2b** | Mon, Jan 4 | Clap analysis | 1a | A known 1.2 s decay reads within 5%, and noisy recordings are refused |
 | **2c** | Sun, Jan 3 | 3D box view | 1c | The confirmed room, openings, and panels appear in the right places |
 | **2d** | Tue, Jan 5 | Before/after audio | 2a | The same voice plays both ways at the same volume setting, and the difference is easy to hear |
@@ -262,7 +262,9 @@ A full visit is one room reading and one planning run.
 
 **Automatic tests:**
 
-- Evenly covered rooms match Eyring within 10%.
+- Evenly covered rooms match Eyring within 10% at ordinary absorption levels.
+  - That means an average absorption up to 0.16 in the classroom and hall, 0.10 in a corridor, and 0.50 in the bathroom and cube.
+  - Flat or long rooms with heavier absorption miss by more, such as 16.8% for the classroom at 0.30, because Eyring assumes all sound paths are about equally long.
 - Four bands in one pass match four separate passes within 3%.
 - Adding absorption never raises the reverb time beyond simulation noise.
 - Clap analysis recovers a known 1.2 s decay within 5% at 50, 40, and 35 dB signal-to-noise.

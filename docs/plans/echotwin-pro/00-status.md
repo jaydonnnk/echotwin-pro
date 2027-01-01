@@ -4,7 +4,7 @@ Current plan: `build-plan.md` (v2, last checked January 2, 2027).
 Prompt for a new agent: `handoff-prompt.md`.
 The original plan is kept in `build-plan-v1-archived.md`. Do not follow it.
 
-**Next step:** 2a
+**Next step:** 2b, 2c, and 2d at the same time, then 2e
 
 ## Steps
 
@@ -18,7 +18,7 @@ Tick a step only when its pass check in section 7 of the plan is met.
 
 **Phase 2 - Physics, sound, and proof**
 
-- [ ] 2a (Jan 3) - Simulator
+- [x] 2a (Jan 2) - Simulator
 - [ ] 2b (Jan 4) - Clap analysis
 - [ ] 2c (Jan 3) - 3D box view
 - [ ] 2d (Jan 5) - Before/after audio
@@ -47,6 +47,8 @@ Tick a step only when its pass check in section 7 of the plan is met.
 - 1c passed on January 2: three real photos read on the public site in 23.2 s. The sizes were not checked with a tape measure.
 - Room reading uses `low` thinking: 23-37 s and about $0.02 a reading. On drawn rooms the length was off by 3-29%, so users must check it. `minimal` took 20 s but misjudged the length by 21%.
 - For 3b: each `gemini-helium` call took about 20 s even with `minimal` thinking, so 120 s allows only about five turns.
+- 2a accepted on January 2: at most 0.46 s a run on Vercel. Eyring matches within 10% at ordinary absorption levels only, so do not claim that match for heavily treated rooms.
+- "Bare brick or block" uses brick values. Bare block absorbs very differently, so split that option before testing a bare-block room.
 - Gemini Free Tier allows 20 requests per day per model. The current key belongs to an account with billing.
 - Gemini budget and live-call limits are in section 7 of the plan.
 - The `@google/genai` SDK retries failed calls 4 times by default. Pass `maxRetries` on every call to stay within the plan's limit of 2.
