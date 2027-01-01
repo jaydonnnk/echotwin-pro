@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { RoomTool } from "@/components/RoomTool";
 import styles from "./page.module.css";
 
 const SENTENCE = "Open your books to page nine.";
@@ -33,6 +34,8 @@ export default function Home() {
         that fits your budget. It is for teachers, small schools, and community
         spaces where speech is hard to follow.
       </p>
+
+      <RoomTool />
 
       <figure className={styles.rooms}>
         <div className={`${styles.room} ${styles.bare}`}>
@@ -70,8 +73,8 @@ export default function Home() {
       <section className={styles.section}>
         <h2 className={styles.heading}>Still being built</h2>
         <p className={styles.note}>
-          You cannot upload photos yet. We are building EchoTwin Pro in January
-          2027 for the Build the future with the Gemini API hackathon, and you
+          Today you can upload photos and confirm your room. Treatment plans and
+          sound come next. We are building EchoTwin Pro in January 2027 for the Build the future with the Gemini API hackathon, and you
           can{" "}
           <a href="https://github.com/jaydonnnk/echotwin-pro">
             follow the code on GitHub

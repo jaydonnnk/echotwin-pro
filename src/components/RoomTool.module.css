@@ -1,0 +1,350 @@
+.tool {
+  margin-top: clamp(2.5rem, 6vw, 4.5rem);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  background: #ffffff;
+}
+
+.title {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.title:focus {
+  outline: none;
+}
+
+.help {
+  max-width: 62ch;
+  margin-top: 0.75rem;
+}
+
+/* Buttons */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.primary,
+.secondary,
+.link {
+  position: relative;
+  min-height: 2.75rem;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 1.25rem;
+  font-weight: 700;
+}
+
+.primary {
+  background: var(--felt);
+}
+
+.primary:hover {
+  background: #e5ac2c;
+}
+
+.secondary {
+  background: var(--wall);
+}
+
+.secondary:hover {
+  background: #c8d6dc;
+}
+
+.link {
+  padding: 0.25rem 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.primary:disabled,
+.secondary:disabled,
+.link:disabled,
+.primary[data-disabled],
+.secondary[data-disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.link:focus-visible,
+.primary:focus-within,
+.secondary:focus-within {
+  outline: 3px solid var(--felt-blue);
+  outline-offset: 3px;
+}
+
+.fileInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: inherit;
+  font-size: 0;
+}
+
+.status:empty {
+  display: none;
+}
+
+.status,
+.problem {
+  margin-top: 1rem;
+}
+
+.problem {
+  max-width: 62ch;
+  padding: 0.75rem 1rem;
+  background: #fbe3de;
+  color: #7a1f10;
+}
+
+/* Photos */
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.photos li {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  font-size: 1rem;
+}
+
+.photos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 0.35rem;
+  background: var(--wall);
+  object-fit: cover;
+}
+
+/* Form */
+
+.group {
+  min-width: 0;
+  margin: 2rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.group legend {
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  gap: 1rem 1.25rem;
+  margin-top: 0.75rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.field label {
+  font-size: 1rem;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.75rem;
+  border: 2px solid #8296ad;
+  border-radius: 0;
+  background-color: #ffffff;
+  color: inherit;
+  font: inherit;
+}
+
+.field select {
+  padding-right: 2.25rem;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2314284b' stroke-width='2'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 0.75rem;
+  text-overflow: ellipsis;
+}
+
+.field input:focus-visible,
+.field select:focus-visible {
+  border-color: var(--felt-blue);
+  outline: 2px solid var(--felt-blue);
+}
+
+.field input[aria-invalid="true"] {
+  border-color: #b3321d;
+}
+
+.feet {
+  position: relative;
+}
+
+.feet input {
+  padding-right: 2.5rem;
+}
+
+.feet > span {
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  color: var(--ink-soft);
+  transform: translateY(-50%);
+}
+
+.fieldError {
+  color: #9a2714;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+/* Areas to keep clear */
+
+.openings {
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.openings:empty {
+  margin: 0.75rem 0;
+}
+
+.openings li + li {
+  margin-top: 1.75rem;
+}
+
+.openingHead {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.openingHead button {
+  margin-left: auto;
+}
+
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Walls drawn flat */
+
+.walls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: end;
+  max-width: 46rem;
+  margin-top: 1.25rem;
+}
+
+.walls figcaption {
+  margin-top: 0.35rem;
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+.wall {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 3px solid var(--ink);
+  background: var(--wall);
+}
+
+.opening {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--ink-soft);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.opening[data-kind="window"] {
+  background: #a9cdeb;
+  color: var(--ink);
+}
+
+.opening[data-kind="whiteboard"] {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 2px var(--ink-soft);
+  color: var(--ink);
+}
+
+/* Confirmed room */
+
+.size {
+  margin-top: 0.75rem;
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.materials {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 1rem 0 0;
+}
+
+.materials dt {
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+.materials dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.tool > .secondary {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 40rem) {
+  .openings .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

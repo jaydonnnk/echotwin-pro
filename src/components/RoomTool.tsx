@@ -1,0 +1,260 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { MAX_PHOTOS, MAX_TOTAL_BYTES, MIN_PHOTOS } from "@/photo-limits";
+import type { Room, RoomDraft } from "@/room";
+import { shrinkPhoto } from "./photos";
+import { BLANK_ROOM, formFromRoom, type RoomForm } from "./room-form";
+import { RoomEditor } from "./RoomEditor";
+import { RoomSummary } from "./RoomSummary";
+import styles from "./RoomTool.module.css";
+
+type Photo = { id: number; file: File; url: string };
+type Step = "photos" | "edit" | "confirmed";
+
+const messageFrom = (error: unknown) =>
+  error instanceof Error ? error.message : "Something went wrong. Try again.";
+
+async function requestReading(photos: Photo[]): Promise<RoomDraft> {
+  const body = new FormData();
+  photos.forEach((photo) => body.append("photos", photo.file));
+  let response: Response;
+  try {
+    response = await fetch("/api/room", { method: "POST", body });
+  } catch {
+    throw new Error("The photos did not upload. Check your connection and try again.");
+  }
+  const reply: unknown = await response.json().catch(() => null);
+  if (response.ok && reply) return reply as RoomDraft;
+  const error = (reply as { error?: unknown } | null)?.error;
+  throw new Error(
+    typeof error === "string"
+      ? error
+      : "Reading the room took too long or failed. Try again.",
+  );
+}
+
+export function RoomTool() {
+  const [step, setStep] = useState<Step>("photos");
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [busy, setBusy] = useState<"adding" | "reading" | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [form, setForm] = useState<RoomForm | null>(null);
+  const [sizeBasis, setSizeBasis] = useState<string | null>(null);
+  const [room, setRoom] = useState<Room | null>(null);
+
+  const nextId = useRef(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const firstRender = useRef(true);
+
+  // Each step replaces the last, so move focus to the new heading.
+  useEffect(() => {
+    if (firstRender.current) firstRender.current = false;
+    else heading.current?.focus();
+  }, [step]);
+
+  async function addPhotos(files: File[]) {
+    setProblem(null);
+    setBusy("adding");
+    const space = MAX_PHOTOS - photos.length;
+    const results = await Promise.allSettled(files.slice(0, space).map(shrinkPhoto));
+    const added = results.flatMap((result) =>
+      result.status === "fulfilled"
+        ? [{
+            id: nextId.current++,
+            file: result.value,
+            url: URL.createObjectURL(result.value),
+          }]
+        : [],
+    );
+    setPhotos((current) => [...current, ...added]);
+    const failed = results.find((result) => result.status === "rejected");
+    if (failed) setProblem(messageFrom(failed.reason));
+    else if (files.length > space) {
+      setProblem(`Only the first ${MAX_PHOTOS} photos were kept.`);
+    }
+    setBusy(null);
+  }
+
+  function removePhoto(photo: Photo) {
+    URL.revokeObjectURL(photo.url);
+    setPhotos((current) => current.filter(({ id }) => id !== photo.id));
+    setProblem(null);
+  }
+
+  async function read() {
+    setProblem(null);
+    setBusy("reading");
+    try {
+      const draft = await requestReading(photos);
+      setForm(formFromRoom(draft.room));
+      setSizeBasis(draft.sizeBasis);
+      setStep("edit");
+    } catch (error) {
+      setProblem(messageFrom(error));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function enterByHand() {
+    setForm(formFromRoom(BLANK_ROOM));
+    setSizeBasis(null);
+    setProblem(null);
+    setStep("edit");
+  }
+
+  const missing = MIN_PHOTOS - photos.length;
+  const tooLarge =
+    photos.reduce((sum, { file }) => sum + file.size, 0) > MAX_TOTAL_BYTES;
+
+  if (step === "confirmed" && room) {
+    return (
+      <section className={styles.tool}>
+        <h2 ref={heading} tabIndex={-1} className={styles.title}>
+          Your room is confirmed
+        </h2>
+        <RoomSummary room={room} />
+        <p className={styles.help}>
+          Treatment plans and before and after sound are not built yet. They
+          come next.
+        </p>
+        <button
+          type="button"
+          className={styles.secondary}
+          onClick={() => setStep("edit")}
+        >
+          Change the room
+        </button>
+      </section>
+    );
+  }
+
+  if (step === "edit" && form) {
+    return (
+      <section className={styles.tool}>
+        <h2 ref={heading} tabIndex={-1} className={styles.title}>
+          {sizeBasis === null ? "Enter your room" : "Check what Gemini saw"}
+        </h2>
+        <p className={styles.help}>
+          {sizeBasis === null
+            ? "These are example numbers. Replace them with your own."
+            : `These are estimates from your photos, so correct anything that is off. Gemini judged the size from ${sizeBasis.trim().replace(/\.$/, "")}.`}
+        </p>
+        {sizeBasis !== null && (
+          <ol className={styles.photos}>
+            {photos.map((photo, i) => (
+              <li key={photo.id}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- local blob */}
+                <img src={photo.url} alt={`Your photo ${i + 1}`} />
+                <span>{i === 0 ? "Photo 1, front wall" : `Photo ${i + 1}`}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        <RoomEditor
+          form={form}
+          onChange={setForm}
+          onConfirm={(confirmed) => {
+            setRoom(confirmed);
+            setStep("confirmed");
+          }}
+          onBack={() => setStep("photos")}
+        />
+      </section>
+    );
+  }
+
+  return (
+    <section className={styles.tool} aria-busy={busy !== null}>
+      <h2 ref={heading} tabIndex={-1} className={styles.title}>
+        Show us your room
+      </h2>
+      <p className={styles.help}>
+        Add {MIN_PHOTOS} to {MAX_PHOTOS} photos that show every wall, the floor,
+        and the ceiling. Start with the front wall, then turn right for each
+        photo. Keep people out of them. Google&apos;s Gemini reads the photos,
+        and we do not keep them.
+      </p>
+
+      {photos.length > 0 && (
+        <ol className={styles.photos}>
+          {photos.map((photo, i) => (
+            <li key={photo.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- local blob */}
+              <img src={photo.url} alt={`Your photo ${i + 1}`} />
+              <span>{i === 0 ? "Photo 1, front wall" : `Photo ${i + 1}`}</span>
+              <button
+                type="button"
+                className={styles.link}
+                disabled={busy !== null}
+                onClick={() => removePhoto(photo)}
+                aria-label={`Remove photo ${i + 1}`}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div className={styles.actions}>
+        {photos.length < MAX_PHOTOS && (
+          <label
+            className={missing > 0 ? styles.primary : styles.secondary}
+            data-disabled={busy !== null || undefined}
+          >
+            {busy === "adding"
+              ? "Adding photos"
+              : photos.length === 0
+                ? "Add photos"
+                : "Add more photos"}
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className={styles.fileInput}
+              disabled={busy !== null}
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []);
+                event.target.value = "";
+                if (files.length > 0) void addPhotos(files);
+              }}
+            />
+          </label>
+        )}
+        {missing <= 0 && (
+          <button
+            type="button"
+            className={styles.primary}
+            disabled={busy !== null || tooLarge}
+            onClick={read}
+          >
+            {busy === "reading" ? "Reading your room" : "Read my room"}
+          </button>
+        )}
+        <button
+          type="button"
+          className={styles.link}
+          disabled={busy !== null}
+          onClick={enterByHand}
+        >
+          Enter the room myself
+        </button>
+      </div>
+
+      <p className={styles.status} role="status">
+        {busy === "reading"
+          ? "Gemini is looking at your photos. This can take up to a minute."
+          : photos.length > 0 && missing > 0
+            ? `Add ${missing} more ${missing === 1 ? "photo" : "photos"}.`
+            : ""}
+      </p>
+      {(problem || tooLarge) && (
+        <p className={styles.problem} role="alert">
+          {problem ?? "These photos are too large together. Remove one."}
+        </p>
+      )}
+    </section>
+  );
+}

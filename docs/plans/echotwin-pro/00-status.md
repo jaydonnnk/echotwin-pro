@@ -44,6 +44,8 @@ Tick a step only when its pass check in section 7 of the plan is met.
 - The event application is approved.
 - 1b passed on January 2 with `gemini-helium`: two calls, 44.8 s, 513 tokens. `gemini-3.8-flash` returned 503 and is still unproven.
 - `gemini-helium` uses `high` thinking by default, which is slow. Set `thinking_level` on every call.
+- Room reading uses `low` thinking: 25-32 s and about $0.02 a reading. `minimal` took 20 s but misjudged the length by 21%.
+- For 3b: each `gemini-helium` call took about 20 s even with `minimal` thinking, so 120 s allows only about five turns.
 - Gemini Free Tier allows 20 requests per day per model. The current key belongs to an account with billing.
 - Gemini budget and live-call limits are in section 7 of the plan.
 - The `@google/genai` SDK retries failed calls 4 times by default. Pass `maxRetries` on every call to stay within the plan's limit of 2.
