@@ -483,9 +483,12 @@ export function createRoomScene(stage: HTMLElement, room: Room): RoomScene {
     };
 
     const nameWall = ({ wall, element, size }: (typeof wallLabels)[number]) => {
+      // Beside the edge that is clear of the room: the far edge of a wall in view,
+      // or the near edge of one that is out of the way.
+      const atTop = visible.has(wall) !== fromBelow;
       const middle = surfaceFrame(room, wall).width / 2;
       const [at, beside] = [middle, middle * 1.01].map((left) =>
-        project(surfacePoint(room, wall, left, fromBelow ? 0 : room.height)),
+        project(surfacePoint(room, wall, left, atTop ? room.height : 0)),
       );
       const slope =
         at && beside ? Math.abs(beside.y - at.y) / Math.abs(beside.x - at.x) : 0;
@@ -497,7 +500,7 @@ export function createRoomScene(stage: HTMLElement, room: Room): RoomScene {
       }
       // Further out on a steep edge, so that the name stays clear of the wall.
       const out = 10 + size.height / 2 + (Math.min(1, slope) * size.width) / 2;
-      show(element, tryAt(at.x, at.y + (fromBelow ? out : -out), size));
+      show(element, tryAt(at.x, at.y + (atTop ? -out : out), size));
     };
 
     const [front, ...others] = wallLabels;
