@@ -50,7 +50,13 @@ Lengths are stored in meters, and the screen shows feet.
 
 - Box-shaped rooms only.
 - Four bands (500, 1000, 2000, and 4000 Hz) traced in one pass, with 10,000 rays and a fixed seed.
+- 30% of reflections scatter in a random direction, which stands for ordinary furniture and uneven walls. This is an assumption.
+- Sound lost to the air is included, at 20 °C and 50% humidity. It matters in large, hard rooms.
+- Scores are the average over every place a talker and a listener could be.
+- Reverb time uses the ISO 3382 "T20" fit, so it can be compared with a clap recording.
 - The headline number is the average of 500, 1000, and 2000 Hz.
+- STI uses the same four bands, because 125, 250, and 8000 Hz are not simulated.
+- Absorption values and their sources are in `src/acoustics/absorption.ts`.
 
 ## When things go wrong
 
