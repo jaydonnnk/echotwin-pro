@@ -119,6 +119,16 @@ export function RoomView3D({
       >
         {!scene && <p className={styles.loading}>Loading the 3D view</p>}
       </div>
+      {room.openings.length > 0 && (
+        // Small screens have room for numbers only, so this says what they are.
+        <ol className={styles.key} aria-hidden="true">
+          {room.openings.map((opening, i) => (
+            <li key={i}>
+              <b>{i + 1}</b> {openingName(opening)}
+            </li>
+          ))}
+        </ol>
+      )}
       <div className={styles.controls}>
         {button("Turn left", "M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9", (s) =>
           s.move({ turn: TURN }),

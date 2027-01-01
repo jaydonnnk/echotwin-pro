@@ -13,13 +13,18 @@ import styles from "./RoomView3D.module.css";
 const FOOT = 0.3048;
 
 /**
- * One 2 x 4 ft panel on each wall and on the ceiling: 1 ft from the left corner,
- * and 2 ft up. On the ceiling that is 1 ft from the left wall, 2 ft from the back.
- * A wall gets none if the panel would not fit there, or would cover an opening.
+ * One 2 x 4 ft panel on each wall, 1 ft from the left corner and 2 ft up, and one
+ * on the ceiling, 4 ft from the left wall and 2 ft from the back wall.
+ * A surface gets none where it would not fit, or would cover an opening.
  */
 export function examplePanels(room: Room): PlacedPanel[] {
-  const spot = { left: FOOT, bottom: 2 * FOOT, width: 2 * FOOT, height: 4 * FOOT };
   return SURFACES.flatMap((surface) => {
+    const spot = {
+      left: (surface === "ceiling" ? 4 : 1) * FOOT,
+      bottom: 2 * FOOT,
+      width: 2 * FOOT,
+      height: 4 * FOOT,
+    };
     const { width, height } = surfaceFrame(room, surface);
     const fits =
       spot.left + spot.width <= width && spot.bottom + spot.height <= height;
@@ -54,7 +59,7 @@ export function RoomView3DExample({ room }: { room: Room }) {
         <p className={styles.hint}>
           These only show how panels will look. They are not a plan for your
           room. Each is 2 x 4 ft. On a wall, it starts 1 ft from the left corner
-          and 2 ft above the floor. On the ceiling, it starts 1 ft from the left
+          and 2 ft above the floor. On the ceiling, it starts 4 ft from the left
           wall and 2 ft from the back wall. A wall with no free space there gets
           none.
         </p>

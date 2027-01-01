@@ -209,14 +209,27 @@ export function createRoomScene(stage: HTMLElement, room: Room): RoomScene {
       case "door": {
         rim(parent, opening, edge, OPENING_DEPTH, "#2c3f60");
         face(INK_SOFT, 0.02);
-        const gap = inside.width * 0.16;
-        for (const [from, size] of [[0.08, 0.36], [0.52, 0.4]]) {
-          block(
-            parent,
-            [inside.left + gap, inside.bottom + from * inside.height, 0.02],
-            [inside.width - 2 * gap, size * inside.height, 0.012],
-            "#4d6384",
-          );
+        // A double door gets two leaves.
+        const leaves = width > 1.3 ? 2 : 1;
+        const leaf = inside.width / leaves;
+        for (let i = 0; i < leaves; i++) {
+          const x = inside.left + i * leaf;
+          if (i > 0) {
+            block(
+              parent,
+              [x - edge / 4, inside.bottom, 0],
+              [edge / 2, inside.height, 0.021],
+              "#2c3f60",
+            );
+          }
+          for (const [from, size] of [[0.08, 0.36], [0.52, 0.4]]) {
+            block(
+              parent,
+              [x + leaf * 0.16, inside.bottom + from * inside.height, 0.02],
+              [leaf * 0.68, size * inside.height, 0.012],
+              "#4d6384",
+            );
+          }
         }
         break;
       }
@@ -404,6 +417,11 @@ export function createRoomScene(stage: HTMLElement, room: Room): RoomScene {
     edges: [opening.bottom + opening.height, opening.bottom].map((height) =>
       surfacePoint(room, opening.wall, opening.left + opening.width / 2, height),
     ),
+    corners: [0, opening.width].flatMap((across) =>
+      [0, opening.height].map((up) =>
+        surfacePoint(room, opening.wall, opening.left + across, opening.bottom + up),
+      ),
+    ),
     ...makeLabel(styles.openingName, openingName(opening), i + 1),
   }));
 
@@ -423,7 +441,13 @@ export function createRoomScene(stage: HTMLElement, room: Room): RoomScene {
 
   /** Puts a label where there is room for it: in full, as a number, or not at all. */
   function placeLabels(visible: ReadonlySet<Surface>, fromBelow: boolean) {
-    const taken: { left: number; top: number; right: number; bottom: number }[] = [];
+    type Area = { left: number; top: number; right: number; bottom: number };
+    const taken: Area[] = [];
+    const overlap = (a: Area, b: Area) =>
+      a.left < b.right + 2 &&
+      a.right > b.left - 2 &&
+      a.top < b.bottom + 2 &&
+      a.bottom > b.top - 2;
     const project = (point: Vec3) => {
       const { x, y, z } = new Vector3(...point).project(camera);
       return z < 1 && Math.abs(x) < 1.1 && Math.abs(y) < 1.1
@@ -431,7 +455,7 @@ export function createRoomScene(stage: HTMLElement, room: Room): RoomScene {
         : null;
     };
     type Size = { width: number; height: number };
-    const tryAt = (x: number, y: number, size: Size) => {
+    const tryAt = (x: number, y: number, size: Size, avoid: readonly Area[] = []) => {
       const margin = 4;
       const left = Math.min(
         width - size.width - margin,
@@ -441,22 +465,15 @@ export function createRoomScene(stage: HTMLElement, room: Room): RoomScene {
         height - size.height - margin,
         Math.max(margin, y - size.height / 2),
       );
-      const box = {
+      const area = {
         left,
         top,
         right: left + size.width,
         bottom: top + size.height,
       };
-      const clash = taken.some(
-        (other) =>
-          box.left < other.right + 2 &&
-          box.right > other.left - 2 &&
-          box.top < other.bottom + 2 &&
-          box.bottom > other.top - 2,
-      );
-      if (clash) return false;
-      taken.push(box);
-      return box;
+      if ([...taken, ...avoid].some((other) => overlap(area, other))) return false;
+      taken.push(area);
+      return area;
     };
     const show = (element: HTMLElement, box: { left: number; top: number } | false) => {
       element.hidden = !box;
@@ -465,36 +482,55 @@ export function createRoomScene(stage: HTMLElement, room: Room): RoomScene {
       }
     };
 
-    for (const { wall, element, size } of wallLabels) {
-      // The front wall keeps its name even when it is out of the way.
-      const wanted = wall === "front" || visible.has(wall);
+    const nameWall = ({ wall, element, size }: (typeof wallLabels)[number]) => {
       const middle = surfaceFrame(room, wall).width / 2;
       const [at, beside] = [middle, middle * 1.01].map((left) =>
-        wanted
-          ? project(surfacePoint(room, wall, left, fromBelow ? 0 : room.height))
-          : null,
+        project(surfacePoint(room, wall, left, fromBelow ? 0 : room.height)),
       );
-      if (!at || !beside) {
+      const slope =
+        at && beside ? Math.abs(beside.y - at.y) / Math.abs(beside.x - at.x) : 0;
+      // The front wall keeps its name even when it is hidden or seen from its edge.
+      const wanted = wall === "front" || (visible.has(wall) && slope < 1.2);
+      if (!at || !beside || !wanted) {
         show(element, false);
-        continue;
+        return;
       }
       // Further out on a steep edge, so that the name stays clear of the wall.
-      const run = Math.abs(beside.x - at.x);
-      const steep = run > 0 ? Math.min(1, Math.abs(beside.y - at.y) / run) : 1;
-      const out = 10 + size.height / 2 + (steep * size.width) / 2;
+      const out = 10 + size.height / 2 + (Math.min(1, slope) * size.width) / 2;
       show(element, tryAt(at.x, at.y + (fromBelow ? out : -out), size));
-    }
-    for (const { wall, edges, element, size, short } of openingLabels) {
+    };
+
+    const [front, ...others] = wallLabels;
+    nameWall(front);
+    const areas = openingLabels.map(({ wall, corners }) => {
+      const points = visible.has(wall) ? corners.map(project) : [];
+      const inView = points.filter((point) => point !== null);
+      const xs = inView.map(({ x }) => x);
+      const ys = inView.map(({ y }) => y);
+      return {
+        left: Math.min(...xs),
+        top: Math.min(...ys),
+        right: Math.max(...xs),
+        bottom: Math.max(...ys),
+      };
+    });
+    openingLabels.forEach(({ wall, edges, element, size, short }, i) => {
       const [above, below] = edges.map((edge) =>
         visible.has(wall) ? project(edge) : null,
       );
-      const near = ({ width, height }: Size) =>
-        (above && tryAt(above.x, above.y - height / 2 - 4, { width, height })) ||
-        (below && tryAt(below.x, below.y + height / 2 + 4, { width, height }));
-      const full = near(size);
+      const near = ({ width, height }: Size, avoid?: readonly Area[]) =>
+        (above &&
+          tryAt(above.x, above.y - height / 2 - 4, { width, height }, avoid)) ||
+        (below && tryAt(below.x, below.y + height / 2 + 4, { width, height }, avoid));
+      const on = () =>
+        above && below && tryAt((above.x + below.x) / 2, (above.y + below.y) / 2, short);
+      // A name may not hide another opening. A number is small enough to do so.
+      const others = areas.filter((_, other) => other !== i);
+      const full = near(size, others);
       element.toggleAttribute("data-short", !full);
-      show(element, full || near(short) || false);
-    }
+      show(element, full || near(short, others) || on() || near(short) || false);
+    });
+    others.forEach(nameWall);
   }
 
   /* Drawing */
