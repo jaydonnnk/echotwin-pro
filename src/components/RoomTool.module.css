@@ -68,6 +68,7 @@
 .link {
   padding: 0.25rem 0;
   background: none;
+  text-align: left;
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }

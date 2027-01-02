@@ -67,7 +67,7 @@ const feltPanel = {
   fixings: { wall: 0, ceiling: 0 },
   fixingsNote: {
     wall: "Adhesive, clips, or screws are extra.",
-    ceiling: "Adhesive and screws are extra.",
+    ceiling: "Adhesive, clips, or screws are extra.",
   },
   shipping: "extra",
   fireRating: "Class A",

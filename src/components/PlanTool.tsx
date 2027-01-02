@@ -136,7 +136,7 @@ function AttemptRow({
             aria-label={`Show layout ${number} in the room`}
             onClick={onShow}
           >
-            {isShown ? "Shown in 3D" : "Show in 3D"}
+            {isShown ? "Shown" : "Show in 3D"}
           </button>
         </div>
       ) : (
@@ -213,7 +213,7 @@ function ShoppingList({ plan }: { plan: ScoredAttempt }) {
                   ` Sold by ${item.seller} in packs of ${item.pack}, so buy ${plural(packs, "pack")}${spare > 0 ? ` and keep ${spare} spare` : ""}.`}
               </p>
               <p className={styles.fine}>
-                {notes.join(" ")} Fire rating: {item.fireRating}.
+                {[...new Set(notes)].join(" ")} Fire rating: {item.fireRating}.
               </p>
             </li>
           );
@@ -242,6 +242,9 @@ function ShoppingList({ plan }: { plan: ScoredAttempt }) {
   );
 }
 
+/** People do not notice a smaller change in reverb time. 5% is the figure usually quoted. */
+const NOTICEABLE = 0.05;
+
 /** Gemini's plan against the simple rule's, even if Gemini's is no better. */
 export function comparison(plan: ScoredAttempt, rule: ScoredAttempt) {
   const isCheaper = plan.cost < rule.cost;
@@ -250,9 +253,8 @@ export function comparison(plan: ScoredAttempt, rule: ScoredAttempt) {
     plan.cost === rule.cost
       ? "costs the same"
       : `costs ${dollars(Math.max(1, Math.round(Math.abs(plan.cost - rule.cost))))} ${isCheaper ? "less" : "more"}`;
-  // Two rooms this close sound the same.
   const echo =
-    Math.abs(gap) < 0.01 ? "about the same echo" : gap < 0 ? "less echo" : "more echo";
+    Math.abs(gap) < NOTICEABLE * rule.result.reverbTime ? "about the same echo" : gap < 0 ? "less echo" : "more echo";
   return `Gemini's plan ${cost} and has ${echo}.`;
 }
 
@@ -402,7 +404,7 @@ export function PlanTool({
       <p className={shared.status} role="status">
         {state === "running"
           ? attempts.length === 0
-            ? "Gemini is working out its first layouts. This takes about half a minute."
+            ? "Gemini is working out its first layouts. This can take a minute or more."
             : `Gemini is improving its layouts, round ${turn}.`
           : state === "done" && best
             ? `Planning is done. ${plural(attempts.length, "layout")} tried.`

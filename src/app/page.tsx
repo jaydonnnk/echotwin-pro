@@ -30,7 +30,7 @@ export default function Home() {
         Hear your room fixed before you spend a dollar
       </h1>
       <p className={styles.intro}>
-        EchoTwin Pro will turn photos of an echoey room into a treatment plan
+        EchoTwin Pro turns photos of an echoey room into a treatment plan
         that fits your budget. It is for teachers, small schools, and community
         spaces where speech is hard to follow.
       </p>
@@ -62,7 +62,7 @@ export default function Home() {
       </figure>
 
       <section className={styles.section}>
-        <h2 className={styles.heading}>How it will work</h2>
+        <h2 className={styles.heading}>How it works</h2>
         <ol className={styles.steps}>
           {STEPS.map((step) => (
             <li key={step}>{step}</li>
@@ -73,18 +73,18 @@ export default function Home() {
       <section className={styles.section}>
         <h2 className={styles.heading}>Still being built</h2>
         <p className={styles.note}>
-          Today you can upload photos, confirm your room, turn it in 3D, and
-          check its modeled reverb with a few claps. Treatment plans come next.
-          We are building EchoTwin Pro in January 2027 for the Build the future
-          with the Gemini API hackathon, and you can{" "}
+          You can already plan a room from photos, or try the sample classroom.
+          We have not checked a prediction against a real room yet. We are
+          building EchoTwin Pro in January 2027 for the Build the future with the
+          Gemini API hackathon, and you can{" "}
           <a href="https://github.com/jaydonnnk/echotwin-pro">
             follow the code on GitHub
           </a>
           .
         </p>
         <p className={styles.note}>
-          Results will show modeled reverb vs 0.6 s target. They are estimates
-          to help you plan, and we will check one against a real room.
+          Results show modeled reverb vs 0.6 s target. They are estimates to help
+          you plan, not measurements.
         </p>
       </section>
     </main>

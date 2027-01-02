@@ -37,14 +37,15 @@ Lengths are stored in meters, and the screen shows feet.
 | `Treatment` | A catalog item: price, absorption by band, source link, and date checked |
 | `Placement` | One `Treatment` on one surface: position and size |
 | `SimResult` | Reverb time by band, the headline number, and a noise-free STI estimate |
-| `PlanAttempt` | A list of `Placement`, its cost, and either a `SimResult` or the reasons it was rejected |
+| `PlanAttempt` | A list of `Placement`, its cost, Gemini's reason for trying it, and either a `SimResult` or the reasons it was rejected |
+| `PlanEvent` | One step of a planning run, as the server streams it |
 
 ## Server routes
 
 | Route | In | Out | Time limit |
 |---|---|---|---|
 | `POST /api/room` | Resized photos, 4 MB in total at most | `RoomDraft`, checked with Zod | 60 s |
-| `POST /api/plan` | Confirmed `Room` and budget | A stream of `PlanAttempt`, then the best valid one | 300 s, and the loop stops itself at 120 s |
+| `POST /api/plan` | Confirmed `Room` and budget | A stream of `PlanEvent`, one JSON value on each line | 300 s, and the loop stops itself at 120 s |
 
 ## Simulator
 
@@ -58,10 +59,19 @@ Lengths are stored in meters, and the screen shows feet.
 - STI uses the same four bands, because 125, 250, and 8000 Hz are not simulated.
 - Absorption values and their sources are in `src/acoustics/absorption.ts`.
 
+## Planning
+
+- Gemini calls one tool, `simulate_layouts`, up to 5 times, with up to 3 layouts each time.
+- A layout is a list of groups, and a group is a grid of equal panels at a position Gemini chooses.
+- Code refuses a layout that is over budget, overlapping, off its surface, or over an area to keep clear. Panels also cannot go on the floor, glass, curtains, or acoustic ceiling tiles.
+- Code picks the best layout, not Gemini: the cheapest one that reaches 0.6 s, or else the one with the least echo.
+- The simple rule is the fair comparison: the kind of panel that absorbs the most for the budget, on the largest free wall first. It is always shown, even if Gemini only ties.
+- Prices, pack sizes, absorption values, and their sources are in `src/catalog.ts`. Prices leave out sales tax, installation, and some shipping.
+
 ## When things go wrong
 
 - A layout that is over budget, overlapping, or on a blocked surface goes back to Gemini with the reason.
-- If Gemini is unavailable, the app offers a saved run labeled "Recorded run".
+- If Gemini is unavailable, the app shows the simple rule's plan, says that Gemini did not make it, and offers a saved run labeled "Recorded run".
 - If the budget cannot reach the target, the app says so.
 
 ## Done when

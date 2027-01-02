@@ -14,6 +14,7 @@
     "test": "vitest run",
     "check:gemini": "node --env-file=.env.local scripts/check-gemini.mts",
     "plan:live": "node --env-file=.env.local --import ./scripts/real-room-hooks.mjs scripts/plan-live.mts",
+    "plan:record": "node --import ./scripts/real-room-hooks.mjs scripts/plan-record.mts",
     "real-room": "node --import ./scripts/real-room-hooks.mjs scripts/real-room.mts"
   },
   "dependencies": {

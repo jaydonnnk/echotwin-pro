@@ -14,7 +14,7 @@ describe("comparison with the simple rule", () => {
     expect(comparison(plan(0.53, 2500), plan(0.58, 2900))).toBe(
       "Gemini's plan costs $400 less and has less echo.",
     );
-    expect(comparison(plan(0.58, 2900), plan(0.583, 2900))).toBe(
+    expect(comparison(plan(0.53, 2900), plan(0.543, 2900))).toBe(
       "Gemini's plan costs the same and has about the same echo.",
     );
     expect(comparison(plan(0.7, 3000), plan(0.58, 2900))).toBe(
