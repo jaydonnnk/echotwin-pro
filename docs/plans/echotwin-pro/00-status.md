@@ -5,7 +5,7 @@ Prompt for a new agent: `handoff-prompt.md`.
 The original plan is kept in `build-plan-v1-archived.md`. Do not follow it.
 
 **Next step:** the user tests 2b, 2c, 2d, and 3a, and runs the garage test for 2e.
-3b needs more live runs, which need the Cloud credit confirmed first.
+3b needs the API key moved off the Gemini Free Tier before any more live runs.
 
 On January 2, the user chose to build 3a, 3b, and most of 3c before the steps they need had passed.
 Steps are still ticked only after their own pass check.
@@ -53,7 +53,10 @@ Tick a step only when its pass check in section 7 of the plan is met.
 - For 3b: each `gemini-helium` call took about 20 s even with `minimal` thinking, so 120 s allows only about five turns.
 - 2a accepted on January 2: at most 0.46 s a run on Vercel. Eyring matches within 10% at ordinary absorption levels only, so do not claim that match for heavily treated rooms.
 - "Bare brick or block" uses brick values. Bare block absorbs very differently, so split that option before testing a bare-block room.
-- Gemini Free Tier allows 20 requests per day per model. The current key belongs to an account with billing.
+- Gemini Free Tier allows 20 requests per day per model.
+- The key in `.env.local` is still on the Free Tier. On January 2 at 15:40, Google refused it with "limit: 20 requests per day on Free Tier".
+  - Google's billing page says a Prepay account must buy credits first, usually $5, and only then are eligible Cloud credits used.
+  - Nobody has checked yet whether the key on Vercel is the same one.
 - Gemini budget and live-call limits are in section 7 of the plan.
 - The `@google/genai` SDK retries failed calls 4 times by default. Pass `maxRetries` on every call to stay within the plan's limit of 2.
 - Gemini refuses a response format with number or length limits ("too many states for serving"). Send simple shapes, and enforce limits in our own code.
@@ -61,13 +64,15 @@ Tick a step only when its pass check in section 7 of the plan is met.
 - The Vercel firewall rule is live and tested: 10 requests to `/api/` per 10 minutes per IP address. Testing from one place uses up the same limit.
 - 2b, 2c, 2d, and the 2e test kit are built and on `main`, but not ticked. They wait for real claps, a phone, a listener, and a real room.
 - 3a is built: 5 items from 2 sellers, each with a source link and a Class A fire rating. Tests cover bad layouts.
-- 3b is built, and not passed. All 5 planning runs allowed before the credit is confirmed are used.
+- 3b is built, and not passed. The user confirmed the credit on January 2, which allows 30 planning runs. 8 are used.
   - One live run reached the target within 120 s: 0.53 s for $2,900, in one round. It is the recorded run.
-  - No live run has finished a second round yet. Google was overloaded, and rounds took 30 to 95 s.
+  - No live run has finished a second round yet. The first five runs met slow or overloaded models, and the last three met the Free Tier limit.
+  - With the newest prompt, one first round took 11 s and reached 0.62 s for $2,320.
   - `gemini-helium` did not answer a planning request in 120 s with `low` thinking, so planning uses `minimal`.
-  - `gemini-3.8-flash` refuses `minimal` thinking and still returned 503, so the fallback is still unproven.
+  - `gemini-3.8-flash` refuses `minimal` thinking. At `low` it answered one planning request in 7 s with three valid layouts, the best 0.78 s for $1,740. Its other tries returned 503 or hung.
+  - A model that is busy, over its limit, or silent for 65 s now hands the run to the other model. Live, the handover itself worked, but flash then returned 503. Continuing a helium conversation on flash is allowed by Google's docs and not yet seen working.
   - One round uses about 3,000 tokens in and 1,300 to 3,000 out, which is about $0.02 at list prices.
   - Gemini only tied the simple rule for the sample classroom at $3,000. At $2,000 it did better: 0.73 s against 0.78 s.
 - To make a new recorded run: `npm run plan:live -- 3000 <file>`, and then `npm run plan:record -- <file>`.
 - 3c still needs the real test room as a second sample, a photo for the classroom, and the 3 outside testers.
-- Still unknown: whether the $31 Cloud credit covers Gemini calls, and which real room will be tested.
+- Still unknown: which real room will be tested.

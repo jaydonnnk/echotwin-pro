@@ -71,6 +71,7 @@ Lengths are stored in meters, and the screen shows feet.
 ## When things go wrong
 
 - A layout that is over budget, overlapping, or on a blocked surface goes back to Gemini with the reason.
+- If one Gemini model is busy, over its limit, or too slow, the other one continues the same run.
 - If Gemini is unavailable, the app shows the simple rule's plan, says that Gemini did not make it, and offers a saved run labeled "Recorded run".
 - If the budget cannot reach the target, the app says so.
 
