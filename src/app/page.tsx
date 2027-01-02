@@ -73,9 +73,10 @@ export default function Home() {
       <section className={styles.section}>
         <h2 className={styles.heading}>Still being built</h2>
         <p className={styles.note}>
-          Today you can upload photos and confirm your room. Treatment plans and
-          sound come next. We are building EchoTwin Pro in January 2027 for the Build the future with the Gemini API hackathon, and you
-          can{" "}
+          Today you can upload photos, confirm your room, turn it in 3D, and
+          check its modeled reverb with a few claps. Treatment plans come next.
+          We are building EchoTwin Pro in January 2027 for the Build the future
+          with the Gemini API hackathon, and you can{" "}
           <a href="https://github.com/jaydonnnk/echotwin-pro">
             follow the code on GitHub
           </a>
