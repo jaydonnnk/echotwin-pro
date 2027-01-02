@@ -43,3 +43,6 @@ next-env.d.ts
 # local planning notes, not part of the public project
 /docs/plans/echotwin-pro/build-plan-v1-archived.md
 /docs/plans/echotwin-pro/handoff-prompt.md
+
+# a computer voice for local testing only, because its license is unclear
+/public/voice/stand-in.*
