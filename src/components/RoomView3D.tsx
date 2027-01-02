@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { openingName, SURFACE_LABELS, WALLS, type Room } from "@/room";
 import type { PlacedPanel, RoomScene } from "./room-scene";
 import styles from "./RoomView3D.module.css";
@@ -40,12 +34,9 @@ function describe(room: Room, panels: readonly PlacedPanel[]) {
 export function RoomView3D({
   room,
   panels = NO_PANELS,
-  children,
 }: {
   room: Room;
   panels?: readonly PlacedPanel[];
-  /** More controls, left out when there is no 3D picture to control. */
-  children?: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<RoomScene | null>(null);
@@ -174,7 +165,6 @@ export function RoomView3D({
         </span>{" "}
         Walls in the way are shown as outlines.
       </p>
-      {children}
     </div>
   );
 }

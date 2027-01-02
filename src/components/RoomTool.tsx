@@ -3,14 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { MAX_PHOTOS, MAX_TOTAL_BYTES, MIN_PHOTOS } from "@/photo-limits";
 import type { Room, RoomDraft, Surface } from "@/room";
-import { ClapTool } from "./ClapTool";
-import { ListenButton } from "./ListenButton";
+import { SAMPLE_CLASSROOM } from "@/sample-rooms";
+import { ConfirmedRoom } from "./ConfirmedRoom";
 import { shrinkPhoto } from "./photos";
 import { BLANK_ROOM, formFromRoom, type RoomForm } from "./room-form";
 import { RoomEditor } from "./RoomEditor";
-import { RoomSummary } from "./RoomSummary";
 import styles from "./RoomTool.module.css";
-import { RoomView3DExample } from "./RoomView3DExample";
 
 type Photo = { id: number; file: File; url: string };
 type Step = "photos" | "edit" | "confirmed";
@@ -52,6 +50,8 @@ export function RoomTool() {
   const [sizeBasis, setSizeBasis] = useState<string | null>(null);
   const [unseen, setUnseen] = useState<Surface[]>([]);
   const [room, setRoom] = useState<Room | null>(null);
+  /** Set while the sample classroom is open, and whether to play its recorded run. */
+  const [sample, setSample] = useState<{ replay: boolean } | null>(null);
 
   const nextId = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -61,7 +61,7 @@ export function RoomTool() {
   useEffect(() => {
     if (firstRender.current) firstRender.current = false;
     else heading.current?.focus();
-  }, [step]);
+  }, [step, sample]);
 
   async function addPhotos(files: File[]) {
     setProblem(null);
@@ -116,29 +116,49 @@ export function RoomTool() {
     setStep("edit");
   }
 
+  function openSample(replay: boolean) {
+    setProblem(null);
+    setSample({ replay });
+    setStep("confirmed");
+  }
+
   const missing = MIN_PHOTOS - photos.length;
   const tooLarge =
     photos.reduce((sum, { file }) => sum + file.size, 0) > MAX_TOTAL_BYTES;
 
-  if (step === "confirmed" && room) {
+  const confirmed = sample ? SAMPLE_CLASSROOM : room;
+  if (step === "confirmed" && confirmed) {
     return (
       <section className={styles.tool}>
         <h2 ref={heading} tabIndex={-1} className={styles.title}>
-          Your room is confirmed
+          {sample ? "Sample classroom" : "Your room is confirmed"}
         </h2>
-        <RoomView3DExample room={room} />
-        <RoomSummary room={room} />
-        <ListenButton room={room} />
-        <p className={styles.help}>
-          Treatment plans are not built yet. They come next.
-        </p>
-        <ClapTool room={room} />
+        {sample && (
+          <p className={styles.help}>
+            This is a modeled example, not a real room. It is 30 x 28 ft, with
+            painted block walls, a hard ceiling, and a vinyl floor.
+          </p>
+        )}
+        <ConfirmedRoom
+          key={sample ? `sample-${sample.replay}` : "own"}
+          room={confirmed}
+          isSample={sample !== null}
+          replayAtOnce={sample?.replay ?? false}
+          onReplay={() => openSample(true)}
+        />
         <button
           type="button"
           className={styles.secondary}
-          onClick={() => setStep("edit")}
+          onClick={() => {
+            setSample(null);
+            setStep(sample && !room ? "photos" : sample ? "confirmed" : "edit");
+          }}
         >
-          Change the room
+          {sample
+            ? room
+              ? "Back to my room"
+              : "Use my own room"
+            : "Change the room"}
         </button>
       </section>
     );
@@ -255,6 +275,14 @@ export function RoomTool() {
           onClick={enterByHand}
         >
           Enter the room myself
+        </button>
+        <button
+          type="button"
+          className={styles.link}
+          disabled={busy !== null}
+          onClick={() => openSample(false)}
+        >
+          Try a sample classroom
         </button>
       </div>
 

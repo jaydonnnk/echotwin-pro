@@ -1,21 +1,29 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { Panel } from "@/acoustics/simulate";
+import { TARGET_SECONDS } from "@/layout";
 import type { Room } from "@/room";
 import { LevelChart } from "./ListenButton.chart";
-import { exampleTreatment, type Treatment } from "./ListenButton.example";
 import styles from "./ListenButton.module.css";
 import { loadVoice, otherSide, Player, type Side } from "./ListenButton.player";
 import type { ListenReply, ListenRequest } from "./ListenButton.worker";
 
-const TARGET_SECONDS = 0.6;
+/** What the bare room is compared with. */
+export type TreatedRoom = {
+  /** Names the button, such as "With the plan". */
+  name: string;
+  /** One plain sentence on what was added to the room. */
+  description: string;
+  panels: readonly Panel[];
+};
 
 type Result = ListenReply & { standIn: boolean };
 
 /** Loads the voice and compares the rooms, without holding up the page. */
 async function prepare(
   room: Room,
-  treatment: Treatment,
+  treatment: TreatedRoom,
   signal: AbortSignal,
 ): Promise<Result> {
   const voice = await loadVoice(signal);
@@ -40,20 +48,19 @@ async function prepare(
 }
 
 /**
- * Plays the same voice in the bare room and in the treated room. Pass
- * `treatment` to compare a real layout instead of the example. Keep the same
- * object between renders, because a new one starts the work again.
+ * Plays the same voice in the bare room and in the treated room. Keep
+ * `treatment` the same object between renders, because a new one starts the work
+ * again.
  */
 export function ListenButton({
   room,
-  treatment: given,
+  treatment,
 }: {
   room: Room;
-  treatment?: Treatment;
+  treatment: TreatedRoom;
 }) {
-  const treatment = useMemo(() => given ?? exampleTreatment(room), [given, room]);
   const [answer, setAnswer] = useState<{
-    for: Treatment;
+    for: TreatedRoom;
     result: Result | null;
   } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -144,7 +151,7 @@ export function ListenButton({
           >
             <span className={styles.name}>{names[one]}</span>
             <span className={styles.time}>
-              {result ? `${result.reverbTimes[one].toFixed(1)} s` : "..."}
+              {result ? `${result.reverbTimes[one].toFixed(2)} s` : "..."}
             </span>
             <span>Modeled reverb</span>
           </button>

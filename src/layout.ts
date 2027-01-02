@@ -281,17 +281,33 @@ export function checkLayout(
   };
 }
 
+/** Judged on the two decimals that people see, so 0.60 s always counts. */
+export const reachesTarget = ({ reverbTime }: SimResult) =>
+  Math.round(reverbTime * 100) / 100 <= TARGET_SECONDS;
+
 /** Reverb times closer than this sound the same, so the cheaper one wins. */
 const SAME_SECONDS = 0.01;
 
-/** True if `a` is a better plan than `b`: on target and cheaper, or else less echo. */
+/**
+ * True if `a` is a better plan than `b`. Plans on target are compared by cost, and
+ * others by echo. Whichever comes second settles a tie.
+ */
 export function isBetter(a: ScoredAttempt, b: ScoredAttempt) {
-  const reached = ({ result }: ScoredAttempt) => result.reverbTime <= TARGET_SECONDS;
-  if (reached(a) !== reached(b)) return reached(a);
-  const difference = a.result.reverbTime - b.result.reverbTime;
-  return reached(a) || Math.abs(difference) < SAME_SECONDS
-    ? a.cost < b.cost
-    : difference < 0;
+  const isReached = reachesTarget(a.result);
+  if (isReached !== reachesTarget(b.result)) return isReached;
+  const echo = a.result.reverbTime - b.result.reverbTime;
+  const cost = a.cost - b.cost;
+  const byCost = isReached || Math.abs(echo) < SAME_SECONDS;
+  return byCost ? cost < 0 || (cost === 0 && echo < 0) : echo < 0;
+}
+
+/** The best attempt that passed every check, or `null` if none did. */
+export function bestOf(attempts: readonly PlanAttempt[]): ScoredAttempt | null {
+  return attempts.reduce<ScoredAttempt | null>(
+    (best, attempt) =>
+      attempt.result && (!best || isBetter(attempt, best)) ? attempt : best,
+    null,
+  );
 }
 
 /** The largest empty rectangles on a surface. They can overlap each other. */

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { BLANK_ROOM } from "@/components/room-form";
-import { exampleTreatment, EXAMPLE_ABSORPTION } from "@/components/ListenButton.example";
 import { SURFACES, type Material, type Room } from "@/room";
 import { BANDS } from "./absorption";
 import { reverbTime } from "./decay";
@@ -75,11 +74,23 @@ const officeRoom: Room = {
   ...classroom,
   surfaces: { ...classroom.surfaces, floor: "carpet", ceiling: "acoustic-tile" },
 };
+/** One soft sheet over 80% of each side of the ceiling. */
+const ceilingSheet = ({ width, length }: Room): Panel[] => [
+  {
+    surface: "ceiling",
+    left: width * 0.1,
+    bottom: length * 0.1,
+    width: width * 0.8,
+    height: length * 0.8,
+    absorption: [0.99, 0.99, 0.99, 0.99],
+  },
+];
+
 const cases: [string, Room, readonly Panel[]][] = [
   ["bare classroom", classroom, []],
-  ["treated classroom", classroom, exampleTreatment(classroom).panels],
+  ["treated classroom", classroom, ceilingSheet(classroom)],
   ["bare block room", blockRoom, []],
-  ["treated block room", blockRoom, exampleTreatment(blockRoom).panels],
+  ["treated block room", blockRoom, ceilingSheet(blockRoom)],
   ["carpet and ceiling tile", officeRoom, []],
 ];
 
@@ -123,7 +134,7 @@ it.each([
   ["low and wide", box(40, 40, 1.8, "carpet")],
   ["fully soft", box(4, 5, 3, "curtain")],
 ])("handles the %s room", (_, room) => {
-  const response = impulseResponse(room, exampleTreatment(room).panels);
+  const response = impulseResponse(room, ceilingSheet(room));
   expect(response.every(Number.isFinite)).toBe(true);
   expect(response.some((value) => value !== 0)).toBe(true);
 });
@@ -134,7 +145,7 @@ describe("a voice in both rooms", () => {
     i % (SAMPLE_RATE / 2) < SAMPLE_RATE / 5 ? Math.sin(i * 0.13) * 0.5 : 0,
   );
   const bare = impulseResponse(classroom);
-  const treated = impulseResponse(classroom, exampleTreatment(classroom).panels);
+  const treated = impulseResponse(classroom, ceilingSheet(classroom));
   const sounds = soundsIn(voice, bare, treated)!;
 
   it("uses one volume, and neither sound clips", () => {
@@ -163,9 +174,4 @@ describe("a voice in both rooms", () => {
   it("gives no sound for a silent clip", () => {
     expect(soundsIn(new Float32Array(1000), bare, treated)).toBeNull();
   });
-});
-
-it("has a source for the example's absorption", () => {
-  expect(EXAMPLE_ABSORPTION.source).toMatch(/^https:\/\//);
-  expect(EXAMPLE_ABSORPTION.row).not.toBe("");
 });

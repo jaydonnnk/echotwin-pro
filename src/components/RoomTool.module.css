@@ -324,7 +324,20 @@
   color: var(--ink);
 }
 
+.panel {
+  position: absolute;
+  border: 1px solid #ffffff;
+  background: var(--felt);
+}
+
 /* Confirmed room */
+
+.summary {
+  margin-top: 2.5rem;
+  margin-bottom: 1.75rem;
+  padding-top: 2rem;
+  border-top: 3px solid var(--ink);
+}
 
 .size {
   margin-top: 0.75rem;

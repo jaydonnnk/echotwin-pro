@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { blockedReason, TARGET_SECONDS, type Placement } from "./layout";
+import { treatment } from "./catalog";
+import { blockedReason, reachesTarget, type Placement } from "./layout";
 import type { Room } from "./room";
 import { SAMPLE_CLASSROOM as room } from "./sample-rooms";
 import { costToReachTarget, simpleRule } from "./simple-rule";
@@ -42,9 +43,15 @@ describe("simpleRule", () => {
   it("stops once the target is reached", () => {
     const cost = costToReachTarget(room)!;
     const plan = simpleRule(room, 50_000)!;
-    expect(plan.result.reverbTime).toBeLessThanOrEqual(TARGET_SECONDS);
+    expect(reachesTarget(plan.result)).toBe(true);
     expect(plan.cost).toBeLessThan(20_000);
     expect(cost).toBeLessThanOrEqual(plan.cost);
+  });
+
+  it("puts up every panel in the packs it buys, if there is room", () => {
+    const plan = simpleRule(room, 50_000)!;
+    const { pack } = treatment(plan.placements[0].treatment);
+    expect(plan.placements.length % pack).toBe(0);
   });
 
   it("says so when no amount of treatment would do", () => {

@@ -25,7 +25,7 @@ export type Treatment = {
   price: number;
   /** Dollars of fixings for each panel, where the seller sells them. */
   fixings: { wall: number; ceiling: number };
-  fixingsNote: string;
+  fixingsNote: { wall: string; ceiling: string };
   fixingsSource?: string;
   shipping: "free" | "extra";
   fireRating: string;
@@ -46,7 +46,10 @@ const fabricPanel = {
   inches: 2,
   pack: 1,
   fixings: { wall: 4, ceiling: 6 },
-  fixingsNote: "Includes the seller's snap-on wall anchors or ceiling anchors.",
+  fixingsNote: {
+    wall: "Includes the seller's snap-on wall anchors.",
+    ceiling: "Includes the seller's ceiling anchors.",
+  },
   shipping: "free",
   fireRating: `${CLASS_A} (fabric)`,
 } as const;
@@ -62,7 +65,10 @@ const feltPanel = {
   width: 4 * FOOT,
   height: 8 * FOOT,
   fixings: { wall: 0, ceiling: 0 },
-  fixingsNote: "Adhesive, clips, or screws are extra.",
+  fixingsNote: {
+    wall: "Adhesive, clips, or screws are extra.",
+    ceiling: "Adhesive and screws are extra.",
+  },
   shipping: "extra",
   fireRating: "Class A",
 } as const;
@@ -108,8 +114,10 @@ export const CATALOG = {
     price: 61.99,
     // Wall anchors come with the panel. A ceiling panel needs 4 at $2.66.
     fixings: { wall: 0, ceiling: 10.64 },
-    fixingsNote:
-      "Wall anchors are included. Ceiling anchors are added at 4 for each panel, and their shipping is extra.",
+    fixingsNote: {
+      wall: "Wall anchors are included.",
+      ceiling: "Includes 4 ceiling anchors for each panel. Their shipping is extra.",
+    },
     fixingsSource: "https://www.atsacoustics.com/rotofast-PET-Cloud.html",
     shipping: "free",
     fireRating: CLASS_A,

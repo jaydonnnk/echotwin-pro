@@ -155,9 +155,12 @@ describe("isBetter", () => {
 
   it("prefers the target, then the lower cost, and then less echo", () => {
     expect(isBetter(plan(0.59, 900), plan(0.61, 100))).toBe(true);
+    expect(isBetter(plan(0.604, 900), plan(0.606, 100))).toBe(true);
     expect(isBetter(plan(0.58, 800), plan(0.4, 900))).toBe(true);
     expect(isBetter(plan(0.8, 900), plan(0.9, 100))).toBe(true);
     expect(isBetter(plan(0.805, 100), plan(0.8, 900))).toBe(true);
     expect(isBetter(plan(0.9, 100), plan(0.8, 900))).toBe(false);
+    expect(isBetter(plan(0.5, 900), plan(0.55, 900))).toBe(true);
+    expect(isBetter(plan(0.55, 900), plan(0.5, 900))).toBe(false);
   });
 });

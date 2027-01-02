@@ -13,6 +13,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "check:gemini": "node --env-file=.env.local scripts/check-gemini.mts",
+    "plan:live": "node --env-file=.env.local --import ./scripts/real-room-hooks.mjs scripts/plan-live.mts",
     "real-room": "node --import ./scripts/real-room-hooks.mjs scripts/real-room.mts"
   },
   "dependencies": {

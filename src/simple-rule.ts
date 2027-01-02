@@ -7,7 +7,7 @@ import {
   panelSize,
   panelsOf,
   surfaceSize,
-  TARGET_SECONDS,
+  reachesTarget,
   type Placement,
   type ScoredAttempt,
 } from "@/layout";
@@ -101,17 +101,20 @@ function trimToTarget(room: Room, placements: Placement[], idea: string): Scored
       result: simulate(room, panelsOf(used)),
     };
   };
-  const reached = ({ result }: ScoredAttempt) => result.reverbTime <= TARGET_SECONDS;
   let best = score(placements.length);
-  if (!reached(best)) return best;
+  if (!reachesTarget(best.result)) return best;
   let tooFew = 0;
   while (best.placements.length - tooFew > 1) {
     const middle = Math.floor((best.placements.length + tooFew) / 2);
     const attempt = score(middle);
-    if (reached(attempt)) best = attempt;
+    if (reachesTarget(attempt.result)) best = attempt;
     else tooFew = middle;
   }
-  return best;
+  // Panels left over in a pack are already paid for, so put them up too.
+  let count = best.placements.length;
+  const costs = (n: number) => orderFor(placements.slice(0, n)).total;
+  while (count < placements.length && costs(count + 1) <= best.cost) count++;
+  return count > best.placements.length ? score(count) : best;
 }
 
 const IDEA = "One kind of panel, on the largest free wall first.";
@@ -136,7 +139,7 @@ export function costToReachTarget(room: Room): number | null {
     );
   for (const placements of choices) {
     const plan = trimToTarget(room, placements, IDEA);
-    if (plan.result.reverbTime <= TARGET_SECONDS) return plan.cost;
+    if (reachesTarget(plan.result)) return plan.cost;
   }
   return null;
 }
