@@ -5,7 +5,7 @@ Prompt for a new agent: `handoff-prompt.md`.
 The original plan is kept in `build-plan-v1-archived.md`. Do not follow it.
 
 **Next step:** the user tests 2b, 2c, 2d, and 3a, and runs the garage test for 2e.
-3b needs the API key moved off the Gemini Free Tier before any more live runs.
+Live Gemini testing now waits for the end of the build, in step 4a, to save the S$7 top-up.
 
 On January 2, the user chose to build 3a, 3b, and most of 3c before the steps they need had passed.
 Steps are still ticked only after their own pass check.
@@ -54,8 +54,9 @@ Tick a step only when its pass check in section 7 of the plan is met.
 - 2a accepted on January 2: at most 0.46 s a run on Vercel. Eyring matches within 10% at ordinary absorption levels only, so do not claim that match for heavily treated rooms.
 - "Bare brick or block" uses brick values. Bare block absorbs very differently, so split that option before testing a bare-block room.
 - Gemini Free Tier allows 20 requests per day per model.
-- The key in `.env.local` is still on the Free Tier. On January 2 at 15:40, Google refused it with "limit: 20 requests per day on Free Tier".
-  - Google's billing page says a Prepay account must buy credits first, usually $5, and only then are eligible Cloud credits used.
+- The user topped up S$7 on January 2, and AI Studio then showed the key's project on Tier 1, under "My Billing Account".
+  - The $31 credit is on another account, "Billing Account for Education". AI Studio calls that account "inactive or unsupported", so the credit does not pay for Gemini.
+  - Do not move the project to that account. A project takes the tier of its billing account, and that one shows Free.
   - Nobody has checked yet whether the key on Vercel is the same one.
 - Gemini budget and live-call limits are in section 7 of the plan.
 - The `@google/genai` SDK retries failed calls 4 times by default. Pass `maxRetries` on every call to stay within the plan's limit of 2.
@@ -64,9 +65,9 @@ Tick a step only when its pass check in section 7 of the plan is met.
 - The Vercel firewall rule is live and tested: 10 requests to `/api/` per 10 minutes per IP address. Testing from one place uses up the same limit.
 - 2b, 2c, 2d, and the 2e test kit are built and on `main`, but not ticked. They wait for real claps, a phone, a listener, and a real room.
 - 3a is built: 5 items from 2 sellers, each with a source link and a Class A fire rating. Tests cover bad layouts.
-- 3b is built, and not passed. The user confirmed the credit on January 2, which allows 30 planning runs. 8 are used.
+- 3b is built, and not passed. 9 planning runs are used. Ask the user before any more.
   - One live run reached the target within 120 s: 0.53 s for $2,900, in one round. It is the recorded run.
-  - No live run has finished a second round yet. The first five runs met slow or overloaded models, and the last three met the Free Tier limit.
+  - No live run has finished a second round yet. The first five runs met slow or overloaded models, the next three met the Free Tier limit, and the ninth, on Tier 1, got no answer: helium hung twice and flash returned 503.
   - With the newest prompt, one first round took 11 s and reached 0.62 s for $2,320.
   - `gemini-helium` did not answer a planning request in 120 s with `low` thinking, so planning uses `minimal`.
   - `gemini-3.8-flash` refuses `minimal` thinking. At `low` it answered one planning request in 7 s with three valid layouts, the best 0.78 s for $1,740. Its other tries returned 503 or hung.

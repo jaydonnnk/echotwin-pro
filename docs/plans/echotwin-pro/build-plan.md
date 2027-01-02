@@ -230,8 +230,9 @@ A full visit is one room reading and one planning run.
 
 | Period | Paid by | Limit |
 |---|---|---|
-| Building, until about January 5 | The $31 Google Cloud credit, once Billing > Reports shows it covers Gemini calls | $10 |
-| Testers, video, and judging, January 6-18 | A top-up of $5 at least, and $10 if possible | The top-up |
+| Everything, January 2-18 | The S$7 top-up of January 2 | The top-up, with at least half kept for judging |
+
+The $31 Google Cloud credit is on a separate education billing account that AI Studio does not accept yet, so the plan does not count on it.
 
 | Use | Live calls allowed | Until the credit is confirmed |
 |---|---|---|
@@ -241,6 +242,7 @@ A full visit is one room reading and one planning run.
 | 4a | The one full live test: 3 visits, on a laptop and a phone | Same |
 | 4b | 2 visits for the video | Same |
 
+- Live testing waits for the end of the build, in step 4a. Until then, make a live call only to settle something that saved replies cannot, and ask the user first.
 - Automatic tests, screen work, error states, and debugging use saved Gemini replies.
 - Save the reply from every live call, so it can be replayed for free.
 - Log tokens for every live call, and replace these estimates after step 3b.
