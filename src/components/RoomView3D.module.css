@@ -1,0 +1,251 @@
+.view {
+  margin-top: 1.25rem;
+}
+
+.stage {
+  position: relative;
+  height: clamp(21rem, 62vh, 36rem);
+  overflow: hidden;
+  background: var(--wall);
+  cursor: grab;
+}
+
+.stage[data-turning] {
+  cursor: grabbing;
+}
+
+.stage:focus-visible {
+  outline: 3px solid var(--felt-blue);
+  outline-offset: 3px;
+}
+
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* A finger that moves up or down still scrolls the page. */
+  touch-action: pan-y;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+}
+
+/* Names on the picture */
+
+.labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.labels > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.95rem;
+  line-height: 1.5rem;
+  white-space: nowrap;
+}
+
+.labels > span[hidden] {
+  display: none;
+}
+
+.wallName {
+  padding: 0 0.5rem;
+  color: var(--ink-soft);
+}
+
+.labels > .front {
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.openingName {
+  background: #ffffff;
+  box-shadow: 0 0 0 1px var(--ink);
+  color: var(--ink);
+}
+
+.openingName > b {
+  min-width: 1.5rem;
+  background: var(--ink);
+  color: #ffffff;
+  text-align: center;
+}
+
+.openingName > span {
+  padding: 0 0.45rem;
+}
+
+.openingName[data-short] > span {
+  display: none;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0.75rem;
+  padding: 0;
+  font-size: 1rem;
+  list-style: none;
+}
+
+@media (max-width: 40rem) {
+  .stage {
+    /* Close to square, with only a thin white frame, to make the room larger. */
+    height: clamp(18rem, 86vw, 62vh);
+    margin-inline: -0.75rem;
+  }
+}
+
+/* Controls */
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.icon,
+.text {
+  min-height: 2.75rem;
+  border: 0;
+  background: var(--wall);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  padding: 0;
+}
+
+.icon svg {
+  width: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+}
+
+.text {
+  padding: 0.5rem 1rem;
+}
+
+.icon:hover:enabled,
+.text:hover:enabled {
+  background: #c8d6dc;
+}
+
+.icon:disabled,
+.text:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.icon:focus-visible,
+.text:focus-visible,
+.switch input:focus-visible {
+  outline: 3px solid var(--felt-blue);
+  outline-offset: 3px;
+}
+
+.hint,
+.note {
+  max-width: 62ch;
+  margin-top: 0.75rem;
+}
+
+.hint {
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+.note {
+  padding: 0.75rem 1rem;
+  background: var(--wall);
+}
+
+.touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .mouse {
+    display: none;
+  }
+
+  .touch {
+    display: inline;
+  }
+}
+
+/* Example panels */
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.switch input {
+  position: relative;
+  width: 3rem;
+  height: 1.75rem;
+  margin: 0;
+  background: #6b7f97;
+  appearance: none;
+  cursor: inherit;
+}
+
+.switch input::before {
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: #ffffff;
+  content: "";
+}
+
+.switch input:checked {
+  background: var(--felt-blue);
+}
+
+.switch input:checked::before {
+  left: 1.5rem;
+}
+
+@media (forced-colors: active) {
+  .switch input {
+    border: 1px solid;
+  }
+
+  .switch input::before {
+    background: ButtonText;
+  }
+
+  .switch input:checked {
+    background: Highlight;
+  }
+}
