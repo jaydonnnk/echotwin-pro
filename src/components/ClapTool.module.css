@@ -1,0 +1,234 @@
+.tool {
+  margin-top: 2.5rem;
+  padding: 2rem 0;
+  border: solid var(--wall);
+  border-width: 3px 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.help {
+  max-width: 62ch;
+  margin-top: 0.75rem;
+}
+
+.steps {
+  max-width: 62ch;
+  margin-top: 0.75rem;
+  padding-left: 1.5rem;
+}
+
+.steps li + li {
+  margin-top: 0.25rem;
+}
+
+/* Buttons, as in RoomTool */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.primary,
+.secondary,
+.link {
+  position: relative;
+  min-height: 2.75rem;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 1.25rem;
+  font-weight: 700;
+}
+
+.primary {
+  background: var(--felt);
+}
+
+.primary:hover {
+  background: #e5ac2c;
+}
+
+.secondary {
+  background: var(--wall);
+}
+
+.secondary:hover {
+  background: #c8d6dc;
+}
+
+.link {
+  padding: 0.25rem 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.primary:disabled,
+.secondary[data-disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.link:focus-visible,
+.secondary:focus-within {
+  outline: 3px solid var(--felt-blue);
+  outline-offset: 3px;
+}
+
+.fileInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: inherit;
+  font-size: 0;
+}
+
+.status:empty {
+  display: none;
+}
+
+.status,
+.problem {
+  margin-top: 1rem;
+}
+
+.problem {
+  max-width: 62ch;
+  padding: 0.75rem 1rem;
+  background: #fbe3de;
+  color: #7a1f10;
+}
+
+/* Read from several feet away, so the cue is as large as the screen allows. */
+
+.cue {
+  margin-top: 1.5rem;
+  padding: clamp(1.5rem, 6vw, 3rem) 1.25rem 1.25rem;
+  background: var(--wall);
+  text-align: center;
+}
+
+.cue[data-kind="clap"] {
+  background: var(--felt);
+}
+
+.cueText {
+  font-size: clamp(2.75rem, 13vw, 6rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cueCount {
+  margin-top: 0.5rem;
+  font-size: clamp(1.25rem, 5vw, 1.75rem);
+}
+
+.meter {
+  height: 0.75rem;
+  margin-top: clamp(1.25rem, 5vw, 2.25rem);
+  background: #ffffff;
+}
+
+.meter div {
+  height: 100%;
+  background: var(--ink);
+  transform-origin: left;
+}
+
+/* Results */
+
+.results {
+  margin-top: 2rem;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.headline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+  max-width: 46rem;
+  margin: 0.75rem 0 0;
+}
+
+.headline > div {
+  padding: 1rem 1.25rem;
+  background: var(--wall);
+}
+
+.headline > div:first-child {
+  background: var(--felt);
+}
+
+.headline dt {
+  font-weight: 700;
+}
+
+.headline dd {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.headline .note {
+  margin-top: 0.25rem;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.bands {
+  width: 100%;
+  max-width: 30rem;
+  margin-top: 1.25rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.bands th,
+.bands td {
+  padding: 0.5rem 0;
+  border-bottom: 2px solid var(--wall);
+  text-align: right;
+}
+
+.bands th:first-child {
+  text-align: left;
+}
+
+.bands thead th {
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.bands tbody th {
+  font-weight: 600;
+}
