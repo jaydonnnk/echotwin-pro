@@ -127,8 +127,8 @@ export function ListenButton({
     <section className={styles.listen} aria-busy={!current}>
       <h3 className={styles.title}>Hear the difference</h3>
       <p className={styles.text}>
-        The same voice, at the same volume setting, in your room before and
-        after treatment. {treatment.description}
+        The same voice at the same volume setting, before and after treatment.{" "}
+        {treatment.description}
       </p>
 
       <div className={styles.rooms} role="group" aria-label="Room to listen in">
@@ -196,7 +196,7 @@ export function ListenButton({
                 : "Plays both rooms, one after the other. Tap a room to switch."}
             </p>
           </div>
-          <h4 className={styles.chartTitle}>How loud it is, moment by moment</h4>
+          <h4 className={styles.chartTitle}>Loudness over time</h4>
           <LevelChart levels={sounds.levels} side={side} player={playing} />
           <p className={styles.note}>
             Echo fills the gaps between words. Both sounds are modeled from the

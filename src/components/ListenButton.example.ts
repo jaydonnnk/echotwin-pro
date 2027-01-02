@@ -39,7 +39,7 @@ export function exampleTreatment({ width, length }: Room): Treatment {
   const area = Math.round(panel.width * panel.height * SQUARE_FEET);
   return {
     name: "Example treatment",
-    description: `The example is ${area} sq ft of 2-inch fiberglass panels on the ceiling. It shows what treatment can do, and is not a recommendation for your room.`,
+    description: `The example is ${area} sq ft of 2-inch fiberglass panels on the ceiling. It is not a recommendation for your room.`,
     panels: [panel],
   };
 }

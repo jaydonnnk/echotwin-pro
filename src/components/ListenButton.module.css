@@ -3,6 +3,7 @@
   --treated: var(--felt);
 
   margin-top: 2.5rem;
+  margin-bottom: 1.75rem;
   padding-top: 2rem;
   border-top: 3px solid var(--ink);
 }
@@ -40,9 +41,12 @@
   margin-top: 1.5rem;
 }
 
+/* Both buttons share their rows, so the numbers line up when one name wraps. */
 .room {
   display: grid;
-  align-content: start;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
   justify-items: start;
   padding: 1rem clamp(0.75rem, 2.5vw, 1.5rem) 1.1rem;
   border: 0;

@@ -37,7 +37,7 @@ afconvert -f WAVE -d LEI16@48000 -c 1 --mix ~/Downloads/voice.m4a public/voice/v
 ```
 
 Reload the page.
-The note about a missing clip or a computer voice goes away.
+The note about a missing clip, or about a computer voice, goes away.
 Then commit `public/voice/voice.wav`, because the public site needs it too.
 
 The volume of the recording does not matter, because the app sets one volume for both rooms.
@@ -48,7 +48,7 @@ This makes a computer voice for local testing only.
 Git ignores it, because the license for publishing that voice is unclear.
 
 ```bash
-mkdir -p public/voice && say -o public/voice/stand-in.wav --data-format=LEI16@48000 "Good morning, everyone. Please open your books to page nine. Ready? Who can read the first sentence?"
+mkdir -p public/voice && say -o public/voice/stand-in.wav --data-format=LEI16@48000 "Good morning, everyone. [[slnc 700]] Please open your books to page nine. [[slnc 700]] Ready? [[slnc 700]] Who can read the first sentence?"
 ```
 
 The app uses `voice.wav` if it exists, then `stand-in.wav`, and labels the computer voice on the screen.
